@@ -7,7 +7,7 @@ rows 0–4, right rows 5–9, column 0 is the outer edge.
 
 | Left `4,0` | `4,1` | `4,2` | `4,3` | `4,4` | | Right `9,4` | `9,3` | `9,2` | `9,1` | `9,0` |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Login 1 | Login 2 | Globe | Lower (hold) | Space | | Enter | Backspace / Upper (hold) | `=` | Screenshot | Adjust (hold) |
+| Macro 1 | Macro 2 | Globe | Lower (hold) | Space | | Enter | Backspace / Upper (hold) | `=` | Screenshot | Adjust (hold) |
 
 ## Home row mods
 
@@ -20,13 +20,13 @@ on the other hand. Thumbs count as either hand, so Cmd+Space works with D.
 `2,0`: one tap Caps Word (capitals until the end of the word), two taps Caps
 Lock. One tap also turns Caps Lock off.
 
-## Login macros (`4,0`, `4,1`)
+## Macro slots (`4,0`, `4,1`)
 
 - **Type it fast:** hold the thumb (a moment, like a home row mod). A
   quick tap only shows `HOLD` and types nothing.
 - **Type it at the pace you recorded:** hold F or J, then hold the thumb.
 - **Record:** hold Adjust, press the thumb (`REC` on the screen), type the
-  login, press the thumb again (`SAVED` and the key count).
+  keys, press the thumb again (`SAVED` and the key count).
 - Any key sequence works, not only logins; Enter is recorded too. The
   screen's keylog stays off while you record.
 - Up to 32 keys per slot. Capitals and symbols are kept. Survives power-off.
@@ -62,7 +62,7 @@ F1–F5 on the number row, F6–F10 on Q–T, F11/F12 on D/F. Left knob zooms
   left knob click. Dictation and Do Not Disturb are Ctrl+Option+Cmd+D/N and
   must be bound in System Settings.
 - **Right knob:** previous/next track.
-- **Record logins:** Adjust + `4,0` / `4,1`, see above.
+- **Record macros:** Adjust + `4,0` / `4,1`, see above.
 
 ### Tuning the home row mods
 
@@ -96,5 +96,5 @@ hands (F and J share Shift).
 ## Screens
 
 The left (main) screen shows the layer, active modifiers, Caps Word / Caps
-Lock and the last keys typed; messages (RGB changes, timings, logins) show
+Lock and the last keys typed; messages (RGB changes, timings, macros) show
 there for 1.5 s. The right screen shows the bongo cat and your typing speed.

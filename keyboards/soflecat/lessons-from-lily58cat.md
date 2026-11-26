@@ -113,7 +113,7 @@ BASE today: │ Lg1 │ Lg2 │Globe│Lower│Space│ │Enter│Bs/Up│  =  
    diagram above is in `CLAUDE.md`.
 
 8. **Reassign the freed thumbs** — done (2026-11-17). `9,0` is Adjust,
-   `4,0`/`4,1` the login macros (item 13), `4,2` Globe and `9,1` the
+   `4,0`/`4,1` the macro slots (item 13), `4,2` Globe and `9,1` the
    screenshot panel (item 4). No thumb is free. On the Lily the thumbs
    ended up as Print Screen, Adjust, Lower, Space and Enter,
    Backspace/Upper, `=`, Super.
@@ -179,7 +179,7 @@ BASE today: │ Lg1 │ Lg2 │Globe│Lower│Space│ │Enter│Bs/Up│  =  
     compile-time, and the Speculative Hold flow term can't be made
     adjustable without editing core.
 
-13. **Two login macros, recorded on the keyboard and saved to EEPROM** —
+13. **Two login macros (now macro slots), recorded on the keyboard and saved to EEPROM** —
     done (2026-11-17). `4,0`/`4,1` on BASE type them (tap: fast; with a
     home row Shift held: at the recorded pace). Adjust + the same thumb
     records; the thumb again stops and saves. 32 keys per slot with
@@ -193,13 +193,13 @@ is clean (no warnings) and `qmk lint` passes. Items 14 and 15 needed a
 decision first; the rest are fixes.
 
 14. **Macro slots: safety** — done (2026-11-26).
-    The slots hold general macros, not only logins (the code still calls
-    them `LOGIN_*`).
-    - **Stored in plain text.** `user_config.login[]` lives in the emulated
+    The slots hold general macros, not only logins; the code was renamed
+    from `LOGIN_*`/`login_*` to `MACRO_*`/`macro_*`.
+    - **Stored in plain text.** `user_config.macro[]` lives in the emulated
       EEPROM in flash; BOOTSEL plus `picotool` can dump it. No firmware
       fix; only matters for what gets recorded.
     - **Easy to fire by accident** — fixed: a slot plays only when its
-      thumb is held `LOGIN_HOLD_MS` (= `TAPPING_TERM`); a tap shows `HOLD`.
+      thumb is held `MACRO_HOLD_MS` (= `TAPPING_TERM`); a tap shows `HOLD`.
     - **Enter** — kept: a macro may submit on its own.
     - **Keylog** — fixed: paused while recording (`oled_keylog_pause()`).
       Playback was never logged (`tap_code16()` bypasses
@@ -225,21 +225,21 @@ decision first; the rest are fixes.
       board was last active. Look for that signal in the ChibiOS USB
       driver state.
 
-16. **Login recording misses Caps Word** — open. `process_record_user()`
+16. **Macro recording misses Caps Word** — open. `process_record_user()`
     runs before `process_caps_word()`, so the weak Shift that Caps Word adds
-    in `caps_word_press_user()` isn't there yet when `login_record_key()`
+    in `caps_word_press_user()` isn't there yet when `macro_record_key()`
     reads the mods: letters typed under Caps Word are saved lowercase.
     Caps Lock is host state and isn't recorded either. Fix: add Shift to
     the stored mods for `KC_A`–`KC_Z` and `KC_MINS` when
     `is_caps_word_on()`.
 
-17. **Login recording ignores the key overrides** — open. Overrides run
+17. **Macro recording ignores the key overrides** — open. Overrides run
     after `process_record_user()`, and playback's `tap_code16()` bypasses
     them, so Shift+Esc is recorded and replayed as Shift+Esc, not `~`, and
     Option+' as Option+', not `` ` ``. Fix: map the two override chords to
-    their result in `login_record_key()`.
+    their result in `macro_record_key()`.
 
-18. **Login recording drops keys with built-in modifiers** — open.
+18. **Macro recording drops keys with built-in modifiers** — open.
     `IS_QK_BASIC()` rejects `QK_MODS` keycodes, so Lower's `S(KC_ENTER)`,
     `A(KC_BSPC)`, `G(KC_LEFT)`/`G(KC_RIGHT)`, ¡ (`A(KC_1)`) and ¿
     (`A(S(KC_SLSH))`) are silently skipped. ñ and ü are custom keycodes and
@@ -248,7 +248,7 @@ decision first; the rest are fixes.
     their two taps (dead key, then letter), which costs two of the 32
     slots.
 
-19. **Paced login playback can't be stopped** — open. It blocks the
+19. **Paced macro playback can't be stopped** — open. It blocks the
     keyboard with `wait_ms()` for up to 32 × 2.5 s = 80 s, with no abort.
     Options: a lower gap cap, a cap on the total, or play from
     `housekeeping_task_user()` one key at a time so another press can
