@@ -227,6 +227,15 @@ static void macro_record_key(uint16_t keycode, keyrecord_t *record) {
         mods |= MOD_BIT(KC_LSFT);
     }
     mods = (mods & 0x0F) | (mods >> 4); // right mods count as left
+    // The key overrides run after this, and playback's tap_code16() skips
+    // them, so store what they send: Shift+Esc is Shift+` (~), Option+' is
+    // ` with Option taken off. Other mods held stay, as with the overrides.
+    if (keycode == KC_ESC && (mods & MOD_LSFT)) {
+        keycode = KC_GRV;
+    } else if (keycode == KC_QUOTE && (mods & MOD_LALT)) {
+        keycode = KC_GRV;
+        mods &= ~MOD_LALT;
+    }
     uint32_t gap   = macro->len == 0 ? 0 : timer_elapsed32(macro_last_key_at) / MACRO_GAP_UNIT_MS;
 
     macro->keys[macro->len] = ((uint16_t)mods << 8) | keycode;
