@@ -44,11 +44,11 @@ enum custom_keycodes {
     HRM_KNOB_DN,
     HRM_SHOW,
     HRM_RESET,
-    // Login macros, see login_t. Play on the BASE thumbs, record on Adjust.
-    LOGIN_1,
-    LOGIN_2,
-    LOGIN_REC_1,
-    LOGIN_REC_2,
+    // Macro slots, see macro_t. Play on the BASE thumbs, record on Adjust.
+    MACRO_1,
+    MACRO_2,
+    MACRO_REC_1,
+    MACRO_REC_2,
 };
 
 #define ES_IQUE A(S(KC_SLSH)) // ¿
@@ -82,46 +82,46 @@ enum hrm_mod { HRM_ALT, HRM_CTRL, HRM_CMD, HRM_SHIFT, HRM_MOD_COUNT };
 static const char *const hrm_mod_name[HRM_MOD_COUNT] = {"ALT", "CTRL", "CMD", "SHIFT"};
 static const uint16_t    hrm_term_default[HRM_MOD_COUNT] = HRM_TERM_DEFAULTS;
 
-// Login macros: two recorded key sequences on the outer left thumbs. Hold
+// Macro slots: two recorded key sequences on the outer left thumbs. Hold
 // the thumb to play as fast as the host takes it; with a home row Shift held
 // it plays at the recorded pace. A tap only shows HOLD, so a stray press
 // types nothing. Adjust + the same thumb records (press again to stop).
 // Each key is stored with the modifiers held at the time and the gap since
 // the previous key.
-#define LOGIN_SLOTS 2
-#define LOGIN_MAX_KEYS 32
-#define LOGIN_GAP_UNIT_MS 10 // gap[] unit; 250 units = 2.5 s max
-#define LOGIN_HOLD_MS TAPPING_TERM
+#define MACRO_SLOTS 2
+#define MACRO_MAX_KEYS 32
+#define MACRO_GAP_UNIT_MS 10 // gap[] unit; 250 units = 2.5 s max
+#define MACRO_HOLD_MS TAPPING_TERM
 
 typedef struct {
     uint8_t  len;
     uint8_t  reserved;
-    uint16_t keys[LOGIN_MAX_KEYS]; // basic keycode with the QK_MODS bits
-    uint8_t  gap[LOGIN_MAX_KEYS];  // time before the key, in LOGIN_GAP_UNIT_MS
-} login_t;
+    uint16_t keys[MACRO_MAX_KEYS]; // basic keycode with the QK_MODS bits
+    uint8_t  gap[MACRO_MAX_KEYS];  // time before the key, in MACRO_GAP_UNIT_MS
+} macro_t;
 
 // Everything kept in the user EEPROM block.
 typedef struct {
     uint16_t term[HRM_MOD_COUNT];
-    login_t  login[LOGIN_SLOTS];
+    macro_t  macro[MACRO_SLOTS];
 } user_config_t;
 _Static_assert(sizeof(user_config_t) == EECONFIG_USER_DATA_SIZE, "user_config_t must fill the user EEPROM block");
 
 static user_config_t user_config     = {.term = HRM_TERM_DEFAULTS};
 static enum hrm_mod  hrm_selected    = HRM_SHIFT; // what the knob adjusts
-static int8_t        login_recording = -1;        // slot being recorded, or -1
-static uint32_t      login_last_key_at;
-// The thumb held to play a slot, or -1; played once it's held LOGIN_HOLD_MS.
-static int8_t        login_held = -1;
-static uint16_t      login_held_since;
-static bool          login_held_played;
+static int8_t        macro_recording = -1;        // slot being recorded, or -1
+static uint32_t      macro_last_key_at;
+// The thumb held to play a slot, or -1; played once it's held MACRO_HOLD_MS.
+static int8_t        macro_held = -1;
+static uint16_t      macro_held_since;
+static bool          macro_held_played;
 
 static void hrm_terms_save(void) {
     eeconfig_update_user_datablock(user_config.term, offsetof(user_config_t, term), sizeof(user_config.term));
 }
 
-static void login_save(uint8_t slot) {
-    eeconfig_update_user_datablock(&user_config.login[slot], offsetof(user_config_t, login) + slot * sizeof(login_t), sizeof(login_t));
+static void macro_save(uint8_t slot) {
+    eeconfig_update_user_datablock(&user_config.macro[slot], offsetof(user_config_t, macro) + slot * sizeof(macro_t), sizeof(macro_t));
 }
 
 static void hrm_terms_reset(void) {
@@ -130,7 +130,7 @@ static void hrm_terms_reset(void) {
 }
 
 // QMK calls this when the block is missing or EECONFIG_USER_DATA_VERSION
-// changed: default terms, empty logins.
+// changed: default terms, empty macros.
 void eeconfig_init_user_datablock(void) {
     memset(&user_config, 0, sizeof(user_config));
     memcpy(user_config.term, hrm_term_default, sizeof(user_config.term));
@@ -145,10 +145,10 @@ void keyboard_post_init_user(void) {
             break;
         }
     }
-    for (uint8_t slot = 0; slot < LOGIN_SLOTS; slot++) {
-        if (user_config.login[slot].len > LOGIN_MAX_KEYS) {
-            user_config.login[slot].len = 0;
-            login_save(slot);
+    for (uint8_t slot = 0; slot < MACRO_SLOTS; slot++) {
+        if (user_config.macro[slot].len > MACRO_MAX_KEYS) {
+            user_config.macro[slot].len = 0;
+            macro_save(slot);
         }
     }
 }
@@ -174,22 +174,22 @@ static void hrm_terms_show(void) {
     oled_show_message(text);
 }
 
-static void login_stop_recording(void) {
-    uint8_t slot    = login_recording;
-    login_recording = -1;
+static void macro_stop_recording(void) {
+    uint8_t slot    = macro_recording;
+    macro_recording = -1;
     oled_keylog_pause(false);
-    login_save(slot);
+    macro_save(slot);
     oled_dismiss_message();
-    oled_show_value("SAVED", user_config.login[slot].len);
+    oled_show_value("SAVED", user_config.macro[slot].len);
 }
 
-static void login_start_recording(uint8_t slot) {
+static void macro_start_recording(uint8_t slot) {
     char text[8];
-    if (login_recording >= 0) {
-        login_stop_recording();
+    if (macro_recording >= 0) {
+        macro_stop_recording();
     }
-    user_config.login[slot].len = 0;
-    login_recording             = slot;
+    user_config.macro[slot].len = 0;
+    macro_recording             = slot;
     oled_keylog_pause(true); // keep the recorded keys off the screen
     snprintf(text, sizeof(text), "REC\n%u", slot + 1);
     oled_show_message_sticky(text);
@@ -199,7 +199,7 @@ static void login_start_recording(uint8_t slot) {
 // the modifiers held at the time; mod-tap and layer-tap taps count as their
 // tap key, holds don't (their modifier shows up in get_mods() on the next
 // key). Everything else (layers, custom keys, RGB) is skipped.
-static void login_record_key(uint16_t keycode, keyrecord_t *record) {
+static void macro_record_key(uint16_t keycode, keyrecord_t *record) {
     if (IS_QK_MOD_TAP(keycode)) {
         if (record->tap.count == 0) {
             return;
@@ -215,48 +215,48 @@ static void login_record_key(uint16_t keycode, keyrecord_t *record) {
         return;
     }
 
-    login_t *login = &user_config.login[login_recording];
+    macro_t *macro = &user_config.macro[macro_recording];
     uint8_t  mods  = get_mods() | get_weak_mods() | get_oneshot_mods();
     mods           = (mods & 0x0F) | (mods >> 4); // right mods count as left
-    uint32_t gap   = login->len == 0 ? 0 : timer_elapsed32(login_last_key_at) / LOGIN_GAP_UNIT_MS;
+    uint32_t gap   = macro->len == 0 ? 0 : timer_elapsed32(macro_last_key_at) / MACRO_GAP_UNIT_MS;
 
-    login->keys[login->len] = ((uint16_t)mods << 8) | keycode;
-    login->gap[login->len]  = gap > 250 ? 250 : gap;
-    login->len++;
-    login_last_key_at = timer_read32();
+    macro->keys[macro->len] = ((uint16_t)mods << 8) | keycode;
+    macro->gap[macro->len]  = gap > 250 ? 250 : gap;
+    macro->len++;
+    macro_last_key_at = timer_read32();
 
-    if (login->len == LOGIN_MAX_KEYS) {
-        login_stop_recording();
+    if (macro->len == MACRO_MAX_KEYS) {
+        macro_stop_recording();
         oled_show_message("FULL");
     }
 }
 
-static void login_play(uint8_t slot) {
-    const login_t *login = &user_config.login[slot];
-    if (login->len == 0) {
+static void macro_play(uint8_t slot) {
+    const macro_t *macro = &user_config.macro[slot];
+    if (macro->len == 0) {
         oled_show_value("EMPTY", slot + 1);
         return;
     }
     uint8_t mods  = get_mods();
     bool    paced = (mods | get_weak_mods() | get_oneshot_mods()) & MOD_MASK_SHIFT;
-    // The Shift that picks the paced mode must not capitalise the login.
+    // The Shift that picks the paced mode must not capitalise the macro.
     del_mods(MOD_MASK_SHIFT);
     del_weak_mods(MOD_MASK_SHIFT);
     del_oneshot_mods(MOD_MASK_SHIFT);
     send_keyboard_report();
-    for (uint8_t i = 0; i < login->len; i++) {
-        if (paced && login->gap[i]) {
-            wait_ms(login->gap[i] * LOGIN_GAP_UNIT_MS);
+    for (uint8_t i = 0; i < macro->len; i++) {
+        if (paced && macro->gap[i]) {
+            wait_ms(macro->gap[i] * MACRO_GAP_UNIT_MS);
         }
-        tap_code16(login->keys[i]);
+        tap_code16(macro->keys[i]);
     }
     set_mods(mods);
 }
 
 void housekeeping_task_user(void) {
-    if (login_held >= 0 && !login_held_played && timer_elapsed(login_held_since) >= LOGIN_HOLD_MS) {
-        login_held_played = true;
-        login_play(login_held);
+    if (macro_held >= 0 && !macro_held_played && timer_elapsed(macro_held_since) >= MACRO_HOLD_MS) {
+        macro_held_played = true;
+        macro_play(macro_held);
     }
 }
 
@@ -274,8 +274,8 @@ static void tap_mac_accent(uint16_t dead_key, uint8_t letter) {
 }
 
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
-    if (login_recording >= 0 && record->event.pressed && !(keycode >= LOGIN_1 && keycode <= LOGIN_REC_2)) {
-        login_record_key(keycode, record);
+    if (macro_recording >= 0 && record->event.pressed && !(keycode >= MACRO_1 && keycode <= MACRO_REC_2)) {
+        macro_record_key(keycode, record);
     }
 
     switch (keycode) {
@@ -315,36 +315,36 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
                 hrm_terms_show();
             }
             return false;
-        case LOGIN_1:
-        case LOGIN_2: {
-            uint8_t slot = keycode - LOGIN_1;
+        case MACRO_1:
+        case MACRO_2: {
+            uint8_t slot = keycode - MACRO_1;
             if (record->event.pressed) {
-                if (login_recording == slot) {
-                    login_stop_recording(); // a press stops, no hold needed
+                if (macro_recording == slot) {
+                    macro_stop_recording(); // a press stops, no hold needed
                 } else {
                     // housekeeping_task_user() plays it once held long enough.
                     // The press time, not now: a mod-tap held before it can
                     // delay the event.
-                    login_held        = slot;
-                    login_held_since  = record->event.time;
-                    login_held_played = false;
+                    macro_held        = slot;
+                    macro_held_since  = record->event.time;
+                    macro_held_played = false;
                 }
-            } else if (login_held == slot) {
-                if (!login_held_played) {
+            } else if (macro_held == slot) {
+                if (!macro_held_played) {
                     oled_show_message("HOLD");
                 }
-                login_held = -1;
+                macro_held = -1;
             }
             return false;
         }
-        case LOGIN_REC_1:
-        case LOGIN_REC_2:
+        case MACRO_REC_1:
+        case MACRO_REC_2:
             if (record->event.pressed) {
-                uint8_t slot = keycode - LOGIN_REC_1;
-                if (login_recording == slot) {
-                    login_stop_recording();
+                uint8_t slot = keycode - MACRO_REC_1;
+                if (macro_recording == slot) {
+                    macro_stop_recording();
                 } else {
-                    login_start_recording(slot);
+                    macro_start_recording(slot);
                 }
             }
             return false;
@@ -506,7 +506,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 /*
  * BASE. Home row mods on A S D F and J K L ;. Lower and Adjust are thumb
  * holds, Upper is held Backspace. Delete is Lower+Esc, backtick is Option+'.
- * The outer left thumbs type the recorded logins: hold for fast, with a home
+ * The outer left thumbs type the recorded macros: hold for fast, with a home
  * row Shift held for the recorded pace; a tap only shows HOLD. Screenshots on the right thumb next
  * to Adjust: tap area, double tap whole screen, hold the capture panel.
  * ,-----------------------------------------------------.                    ,-----------------------------------------------------.
@@ -518,7 +518,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
  * |------+------+------+------+------+------|  Mute |                | Play  |------+------+------+------+------+------|
  * |  [   |   Z  |   X  |   C  |   V  |   B  |-------|                |-------|   N  |   M  |   ,  |   .  |   /  |  ]   |
  * `-----------------------------------------/       /                \      \-----------------------------------------'
- *                       |Login1|Login2|Globe |LOWER | Space|    |Enter |Bs/Upp|  =   | Shot |ADJUST|
+ *                       |Macro1|Macro2|Globe |LOWER | Space|    |Enter |Bs/Upp|  =   | Shot |ADJUST|
  *                       `----------------------------------'              '------''---------------------------'
  */
     [_BASE] = LAYOUT(
@@ -526,7 +526,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
         KC_TAB,      KC_Q,          KC_W,          KC_E,          KC_R,          KC_T,                                          KC_Y,          KC_U,          KC_I,          KC_O,          KC_P,            KC_BSLS,
         TD(TD_CAPS), LALT_T(KC_A),  LCTL_T(KC_S),  LGUI_T(KC_D),  LSFT_T(KC_F),  KC_G,                                          KC_H,          RSFT_T(KC_J),  RGUI_T(KC_K),  RCTL_T(KC_L),  RALT_T(KC_SCLN), KC_QUOTE,
         KC_LBRC,     KC_Z,          KC_X,          KC_C,          KC_V,          KC_B,    KC_MUTE,             KC_MPLY,        KC_N,          KC_M,          KC_COMMA,      KC_DOT,        KC_SLASH,        KC_RBRC,
-                                                    LOGIN_1,       LOGIN_2,      MACOS_GLOBE, MO(_LOWER), KC_SPACE, KC_ENTER, UPP_BSPC, KC_EQUAL, SCREENSHOT, MO(_ADJUST)
+                                                    MACRO_1,       MACRO_2,      MACOS_GLOBE, MO(_LOWER), KC_SPACE, KC_ENTER, UPP_BSPC, KC_EQUAL, SCREENSHOT, MO(_ADJUST)
     ),
 
 /*
@@ -586,7 +586,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
  * four, B resets them; the values are kept in EEPROM. Left knob click: Do Not
  * Disturb. Right knob: previous/next track. Dictation (Ctrl+Opt+Cmd+D) and Do
  * Not Disturb (Ctrl+Opt+Cmd+N) are chords that have to be bound in System
- * Settings. The outer left thumbs record their login: press to start, press
+ * Settings. The outer left thumbs record their macro: press to start, press
  * again (or the thumb on BASE) to stop and save.
  * ,-----------------------------------------------------.                    ,-----------------------------------------------------.
  * |RGBTog|Mode- |Mode+ | Hue- | Hue+ |      |                                | Sat- | Sat+ | Bri- | Bri+ | Spd- | Spd+ |
@@ -605,7 +605,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
         KC_TRNS,  KC_TRNS, KC_MCTL, KC_TRNS,   LCAG(KC_D), KC_TRNS,                                     KC_TRNS, KC_TRNS, KC_TRNS,  KC_TRNS, KC_TRNS, KC_TRNS,
         KC_TRNS,  HRM_SEL_ALT, HRM_SEL_CTRL, HRM_SEL_CMD, HRM_SEL_SHIFT, HRM_SHOW,                        KC_TRNS, KC_TRNS, KC_TRNS,  KC_TRNS, KC_TRNS, KC_TRNS,
         KC_TRNS,  KC_TRNS, KC_TRNS, KC_TRNS,   KC_TRNS,    HRM_RESET, LCAG(KC_N),       KC_TRNS,           KC_TRNS, KC_TRNS, KC_TRNS,  KC_TRNS, KC_TRNS, KC_TRNS,
-                                    LOGIN_REC_1, LOGIN_REC_2, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,  KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS
+                                    MACRO_REC_1, MACRO_REC_2, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,  KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS
     ),
 };
 

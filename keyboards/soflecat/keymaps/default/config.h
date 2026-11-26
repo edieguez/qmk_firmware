@@ -56,6 +56,6 @@
 #define SPECULATIVE_HOLD_FLOW_TERM 150
 
 // Runtime settings kept across reboots (user_config in keymap.c: tapping
-// terms and the two login macros). Bump the version to throw them away.
+// terms and the two macro slots). Bump the version to throw them away.
 #define EECONFIG_USER_DATA_SIZE 204
 #define EECONFIG_USER_DATA_VERSION 3
