@@ -262,12 +262,14 @@ decision first; the rest are fixes.
     `housekeeping_task_user()` one key at a time so another press can
     cancel it.
 
-20. **One EEPROM write per knob detent** — open, minor. On Adjust, each
+20. **One EEPROM write per knob detent** — done (2026-11-26): the
+    terms are saved once the knob has rested 1 s. On Adjust, each
     left-knob step calls `hrm_terms_save()`. Wear levelling makes this
     acceptable on the RP2040, but saving once when Adjust is released (or
     after a short idle) would write far less.
 
-21. **Dead check in the layer overlay** — open, minor. In
+21. **Dead check in the layer overlay** — done (2026-11-26): dropped,
+    with a comment that `NO_LED` (255) is past `led_max` too. In
     `rgb_matrix_indicators_advanced_user()`, `index == NO_LED` can never be
     true after `index >= led_max`. Drop it or move it first for clarity.
 
