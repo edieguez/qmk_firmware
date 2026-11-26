@@ -99,7 +99,7 @@ Most stray `.hex`/`.bin`/`.uf2` files at the repo root are local build artifacts
 ## Handoff (state as of 2026-11-26)
 
 ### Branches
-- **`soflecat` is the live branch.** It holds both boards in one straight line on top of upstream `master` (`80973aa0b5`): the Sofle commits, the `#26481` cherry-pick, the Lily58 commits, the hand-off notes (`eb03bf79e6`), then seven Sofle commits, each flashed and tested. It's pushed; `origin/soflecat` matches.
+- **`soflecat` is the live branch.** It holds both boards in one straight line on top of upstream `master` (`80973aa0b5`): the Sofle commits, the `#26481` cherry-pick, the Lily58 commits, the hand-off notes (`eb03bf79e6`), then the Sofle work since (layout changes, then the 2026-11-26 code review fixes). The user pushes it himself; check `git status -sb` for how far `origin/soflecat` is behind.
 - **`master` is behind and on an older base.** It sits on the previous upstream `master` (`8252b63097`) and ends at its own copy of the hand-off notes (`7804f2d11a`); `origin/master` matches. Because `soflecat` was rebased, `master` can't be fast-forwarded: updating it means `git branch -f master soflecat` plus a force push of `origin/master`. Ask before the force push.
 - `origin/lily58` is a stale leftover the user is deleting; don't compare against it or report its divergence.
 - Check `git log --oneline upstream/master..soflecat` and `git log --oneline master..soflecat` before trusting these hashes.
@@ -126,11 +126,11 @@ Most stray `.hex`/`.bin`/`.uf2` files at the repo root are local build artifacts
 
 ### Open work
 1. **Lily58 macOS keymap** (`-km macos`): not yet tested on a Mac. Dictation and Do Not Disturb need binding in System Settings (Ctrl+Option+Cmd+D/N). It also no longer fits when built with Homebrew avr-gcc 8.5 (see Technical traps).
-2. **Sofle, on the `soflecat` branch** (pushed, flashed and tested): line start/end (Cmd+Left/Right), PgUp/PgDn on Lower's outer column, home row mod tapping terms tuned from Adjust with the left knob and saved to EEPROM, Adjust on the right outer thumb `9,0`, Delete on Lower+Esc, two macro slots on the outer left thumbs, screenshot tap dance on `9,1`. Move `master` onto it (force push, see Branches) when the user says so.
+2. **Sofle, on the `soflecat` branch** (flashed and tested): line start/end (Cmd+Left/Right), PgUp/PgDn on Lower's outer column, home row mod tapping terms tuned from Adjust with the left knob and saved to EEPROM, Adjust on the right outer thumb `9,0`, Delete on Lower+Esc, two macro slots on the outer left thumbs (play on hold, any key stops playback, recording keeps Caps Word, overrides, Lower's keys and ñ/ü), screenshot tap dance on `9,1`, tapping terms saved once the knob rests. Move `master` onto it (force push, see Branches) when the user says so.
 3. **Sofle backlog:** `keyboards/soflecat/lessons-from-lily58cat.md`.
    - Item 5 to discuss: prune the 42 RGB effects.
    - Item 11 to discuss: Lower duplicates (right knob vs Lower+Y/O, Lower+Enter vs home-row Shift+Enter, Lower+Backspace vs Alt+Backspace).
    - Item 9, roadmap: one OS-adaptive Sofle layout (Linux on a PC, macOS on a Mac).
-   - Done: items 1, 2, 3, 4, 6, 7, 8, 10, 12, 13, 14. No thumb is free. The `4,0`/`4,1` slots are general macros (`MACRO_*`; renamed from `LOGIN_*` on 2026-11-26).
-   - Items 15–21, open: findings from the 2026-11-26 code review (item 15, the stuck-suspend reset during normal sleep, is parked; macro recording gaps, EEPROM writes per knob detent, a dead check). The user is working through them.
+   - Item 15, parked: the stuck-suspend reset fires on every sleep over 60 s and half-wakes the Mac for 45 s (`USB2_plug` DarkWake); the left OLED stayed off during it, unexplained. Fix idea in the backlog.
+   - Done: items 1, 2, 3, 4, 6, 7, 8, 10, 12, 13, 14, 16–21 (14–21 are the 2026-11-26 code review findings). No thumb is free. The `4,0`/`4,1` slots are general macros (`MACRO_*`; renamed from `LOGIN_*` on 2026-11-26).
 4. **Drop the `#26481` cherry-pick** once upstream `master` contains it (it didn't as of the last `git fetch upstream`). A rebase drops it automatically.
