@@ -235,14 +235,16 @@ decision first; the rest are fixes.
     the stored mods for `KC_A`–`KC_Z` and `KC_MINS` when
     `is_caps_word_on()`.
 
-17. **Macro recording ignores the key overrides** — done (2026-11-26): Shift+Esc is stored as `~`, Option+' as `` ` ``.
-    Overrides run after `process_record_user()`, and playback's
-    `tap_code16()` bypasses
+17. **Macro recording ignores the key overrides** — done (2026-11-26):
+    Shift+Esc is stored as `~`, Option+' as `` ` ``. Overrides run after
+    `process_record_user()`, and playback's `tap_code16()` bypasses
     them, so Shift+Esc is recorded and replayed as Shift+Esc, not `~`, and
     Option+' as Option+', not `` ` ``. Fix: map the two override chords to
     their result in `macro_record_key()`.
 
-18. **Macro recording drops keys with built-in modifiers** — open.
+18. **Macro recording drops keys with built-in modifiers** — done
+    (2026-11-26). `QK_MODS` keys are stored with their
+    mods; ñ/ü as two taps (a full slot stops before one that won't fit).
     `IS_QK_BASIC()` rejects `QK_MODS` keycodes, so Lower's `S(KC_ENTER)`,
     `A(KC_BSPC)`, `G(KC_LEFT)`/`G(KC_RIGHT)`, ¡ (`A(KC_1)`) and ¿
     (`A(S(KC_SLSH))`) are silently skipped. ñ and ü are custom keycodes and
