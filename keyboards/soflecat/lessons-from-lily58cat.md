@@ -225,7 +225,8 @@ decision first; the rest are fixes.
       board was last active. Look for that signal in the ChibiOS USB
       driver state.
 
-16. **Macro recording misses Caps Word** — open. `process_record_user()`
+16. **Macro recording misses Caps Word** — done (2026-11-26). Caps Word's and Caps Lock's Shift are now stored with the key
+    (Caps Lock: letters only, as on macOS). `process_record_user()`
     runs before `process_caps_word()`, so the weak Shift that Caps Word adds
     in `caps_word_press_user()` isn't there yet when `macro_record_key()`
     reads the mods: letters typed under Caps Word are saved lowercase.
