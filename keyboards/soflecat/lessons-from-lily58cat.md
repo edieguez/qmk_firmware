@@ -186,6 +186,85 @@ BASE today: │ Lg1 │ Lg2 │Globe│Lower│Space│ │Enter│Bs/Up│  =  
     modifiers and the gap before each key. QMK's Dynamic Macros weren't
     used: their buffer is RAM only and keeps no timing.
 
+## Part 5: code review findings (2026-11-26)
+
+Found in a review of `keymap.c` and `soflecat.c` at `09334ee518`. The build
+is clean (no warnings) and `qmk lint` passes. None of these is implemented.
+Items 14 and 15 need a decision first; the rest are fixes.
+
+14. **Login macros: safety** — open, to discuss.
+    - **Stored in plain text.** `user_config.login[]` lives in the emulated
+      EEPROM in flash. Anyone with the board can type it with one thumb
+      press, and BOOTSEL plus `picotool` can dump it.
+    - **Easy to fire by accident.** A stray tap on `4,0`/`4,1` on BASE types
+      the login into whatever window has focus (a chat, a terminal), Enter
+      included if one was recorded.
+    - **Options:** play only on a hold, or only from Adjust; refuse to record
+      Enter so a stray press never submits; keep the logins for low-value
+      secrets only.
+    - **Keylog:** while recording, the keys still type, so the OLED keylog
+      shows the login for up to 30 s (`KEYLOG_CLEAR_MS`). Could be skipped
+      while `login_recording >= 0`. Playback isn't logged (`tap_code16()`
+      bypasses `process_record`).
+
+15. **Stuck-suspend recovery resets on every normal sleep** — open,
+    parked. `suspend_power_down_kb()` can't tell a stuck suspend from a
+    real one, so every Mac sleep longer than 60 s resets the board once.
+    - **Tested 2026-11-26:** a keypress on the Sofle still wakes the Mac
+      after that reset.
+    - **Side effect found in the test:** the reset looks like a new USB
+      device, and the Mac half-wakes for it. `pmset -g log` showed sleep at
+      14:44:11, then `DarkWake ... USB2_plug` at 14:45:13 (45 s, display
+      off), sleep again at 14:45:58. Only once per sleep: the RAM token
+      stops a second reset.
+    - **What the screens did:** the right OLED came back during the
+      DarkWake (idle bongocat, WPM 1), then froze and faded when the Mac
+      slept again (drawing stops at `oled_off()`, `OLED_FADE_OUT` dims
+      slowly). The left OLED stayed off the whole time, which isn't
+      explained yet; the master should redraw after a reset.
+    - **Fix idea:** only reset when the suspend is really stuck, for
+      example when the host never sent a bus reset or resumed since the
+      board was last active. Look for that signal in the ChibiOS USB
+      driver state.
+
+16. **Login recording misses Caps Word** — open. `process_record_user()`
+    runs before `process_caps_word()`, so the weak Shift that Caps Word adds
+    in `caps_word_press_user()` isn't there yet when `login_record_key()`
+    reads the mods: letters typed under Caps Word are saved lowercase.
+    Caps Lock is host state and isn't recorded either. Fix: add Shift to
+    the stored mods for `KC_A`–`KC_Z` and `KC_MINS` when
+    `is_caps_word_on()`.
+
+17. **Login recording ignores the key overrides** — open. Overrides run
+    after `process_record_user()`, and playback's `tap_code16()` bypasses
+    them, so Shift+Esc is recorded and replayed as Shift+Esc, not `~`, and
+    Option+' as Option+', not `` ` ``. Fix: map the two override chords to
+    their result in `login_record_key()`.
+
+18. **Login recording drops keys with built-in modifiers** — open.
+    `IS_QK_BASIC()` rejects `QK_MODS` keycodes, so Lower's `S(KC_ENTER)`,
+    `A(KC_BSPC)`, `G(KC_LEFT)`/`G(KC_RIGHT)`, ¡ (`A(KC_1)`) and ¿
+    (`A(S(KC_SLSH))`) are silently skipped. ñ and ü are custom keycodes and
+    are skipped too (two taps each, with Shift handling). Fix: accept
+    `IS_QK_MODS()` and fold its mods into the stored ones; store ñ/ü as
+    their two taps (dead key, then letter), which costs two of the 32
+    slots.
+
+19. **Paced login playback can't be stopped** — open. It blocks the
+    keyboard with `wait_ms()` for up to 32 × 2.5 s = 80 s, with no abort.
+    Options: a lower gap cap, a cap on the total, or play from
+    `housekeeping_task_user()` one key at a time so another press can
+    cancel it.
+
+20. **One EEPROM write per knob detent** — open, minor. On Adjust, each
+    left-knob step calls `hrm_terms_save()`. Wear levelling makes this
+    acceptable on the RP2040, but saving once when Adjust is released (or
+    after a short idle) would write far less.
+
+21. **Dead check in the layer overlay** — open, minor. In
+    `rgb_matrix_indicators_advanced_user()`, `index == NO_LED` can never be
+    true after `index >= led_max`. Drop it or move it first for clarity.
+
 ## Not applicable here
 
 Recorded so they aren't re-investigated:

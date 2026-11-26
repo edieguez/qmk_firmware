@@ -38,7 +38,7 @@ Flash size doesn't matter here (RP2040, ~2 MB). It does on the Lily58.
 - `keymaps/default/config.h` — split/OLED/RGB defines, the tap-hold constants, and the user EEPROM block (`EECONFIG_USER_DATA_SIZE 204`, version 3) that holds the tapping terms and the two login macros (`user_config_t` in `keymap.c`).
 - `keymaps/default/rules.mk` — `ENCODER_MAP_ENABLE`, `TAP_DANCE_ENABLE`, `WPM_ENABLE`, `CAPS_WORD_ENABLE`, `KEY_OVERRIDE_ENABLE`, `CONVERT_TO = rp2040_ce`, `SRC += lib/bongocat.c`.
 - `keymaps/default/lib/` — `bongocat.c/.h` (slave OLED animation, from HorrorTroll) and `glcdfont.c` (stock font plus layer/modifier icons at 0x80+, from splitkb/aurora/sofle_v2; selected through `OLED_FONT_H` in `config.h`).
-- Notes: `cheatsheet.md` is the user's how-to for every layer, gesture and setting; update it with any key change. `lessons-from-lily58cat.md` is the **backlog** (items 1–13, with status markers). `qmk-ideas-survey.md` and `qmk-features-reference.md` are research, several items marked done. `soflecat.vil` is not read by the build.
+- Notes: `cheatsheet.md` is the user's how-to for every layer, gesture and setting; update it with any key change. `lessons-from-lily58cat.md` is the **backlog** (items 1–21, with status markers; Part 5 holds the 2026-11-26 code review findings). `qmk-ideas-survey.md` and `qmk-features-reference.md` are research, several items marked done. `soflecat.vil` is not read by the build.
 
 ## Key positions
 

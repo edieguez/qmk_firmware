@@ -96,11 +96,13 @@ Most stray `.hex`/`.bin`/`.uf2` files at the repo root are local build artifacts
 - Line length is generally unbounded; if wrapping, prefer not wider than 76 columns.
 - Match the style of surrounding code over these rules when the two conflict in existing files.
 
-## Handoff (state as of 2026-11-17)
+## Handoff (state as of 2026-11-26)
 
 ### Branches
-- **`master` is the only branch that matters.** It holds both boards in one straight line on top of upstream `master` (`3329239097`): the Sofle commits, the `#26481` cherry-pick, the Lily58 commits, then the notes. It's pushed; `origin/master` matches.
-- **`soflecat`** (recreated from `master` on 2026-11-17) is the working branch for the Sofle changes and is ahead of `master`. The old remote branches (`origin/soflecat`, `origin/lily58`) are stale leftovers the user is deleting; don't compare against them or report their divergence.
+- **`soflecat` is the live branch.** It holds both boards in one straight line on top of upstream `master` (`80973aa0b5`): the Sofle commits, the `#26481` cherry-pick, the Lily58 commits, the hand-off notes (`eb03bf79e6`), then seven Sofle commits, each flashed and tested. It's pushed; `origin/soflecat` matches.
+- **`master` is behind and on an older base.** It sits on the previous upstream `master` (`8252b63097`) and ends at its own copy of the hand-off notes (`7804f2d11a`); `origin/master` matches. Because `soflecat` was rebased, `master` can't be fast-forwarded: updating it means `git branch -f master soflecat` plus a force push of `origin/master`. Ask before the force push.
+- `origin/lily58` is a stale leftover the user is deleting; don't compare against it or report its divergence.
+- Check `git log --oneline upstream/master..soflecat` and `git log --oneline master..soflecat` before trusting these hashes.
 - All three `CLAUDE.md` files and the soflecat notes are tracked and committed. Commit note changes like any other change.
 
 ### How the user works (follow strictly)
@@ -124,10 +126,11 @@ Most stray `.hex`/`.bin`/`.uf2` files at the repo root are local build artifacts
 
 ### Open work
 1. **Lily58 macOS keymap** (`-km macos`): not yet tested on a Mac. Dictation and Do Not Disturb need binding in System Settings (Ctrl+Option+Cmd+D/N). It also no longer fits when built with Homebrew avr-gcc 8.5 (see Technical traps).
-2. **Sofle, on the `soflecat` branch** (five commits on top of `master`, each flashed and tested, not pushed): line start/end (Cmd+Left/Right), PgUp/PgDn on Lower's outer column, home row mod tapping terms tuned from Adjust with the left knob and saved to EEPROM, Adjust on the right outer thumb `9,0`, Delete on Lower+Esc, two login macros on the outer left thumbs, screenshot tap dance on `9,1`. Fast-forward `master` and push when the user says so.
+2. **Sofle, on the `soflecat` branch** (pushed, flashed and tested): line start/end (Cmd+Left/Right), PgUp/PgDn on Lower's outer column, home row mod tapping terms tuned from Adjust with the left knob and saved to EEPROM, Adjust on the right outer thumb `9,0`, Delete on Lower+Esc, two login macros on the outer left thumbs, screenshot tap dance on `9,1`. Move `master` onto it (force push, see Branches) when the user says so.
 3. **Sofle backlog:** `keyboards/soflecat/lessons-from-lily58cat.md`.
    - Item 5 to discuss: prune the 42 RGB effects.
    - Item 11 to discuss: Lower duplicates (right knob vs Lower+Y/O, Lower+Enter vs home-row Shift+Enter, Lower+Backspace vs Alt+Backspace).
    - Item 9, roadmap: one OS-adaptive Sofle layout (Linux on a PC, macOS on a Mac).
-   - Done: items 1, 2, 3, 4, 6, 7, 8, 10, 12. No thumb is free.
+   - Done: items 1, 2, 3, 4, 6, 7, 8, 10, 12, 13. No thumb is free.
+   - Items 14–21, open: findings from the 2026-11-26 code review (login macro safety and recording gaps, the stuck-suspend reset during normal sleep (parked), EEPROM writes per knob detent, a dead check). The user wants to work through them next.
 4. **Drop the `#26481` cherry-pick** once upstream `master` contains it (it didn't as of the last `git fetch upstream`). A rebase drops it automatically.
