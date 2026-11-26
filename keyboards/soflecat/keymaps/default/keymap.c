@@ -195,11 +195,50 @@ static void macro_start_recording(uint8_t slot) {
     oled_show_message_sticky(text);
 }
 
+// Appends one key to the slot being recorded. `timed` is false for the
+// second tap of a two-tap key, which follows the first at once.
+static void macro_append(uint8_t mods, uint8_t keycode, bool timed) {
+    macro_t *macro = &user_config.macro[macro_recording];
+    uint32_t gap   = !timed || macro->len == 0 ? 0 : timer_elapsed32(macro_last_key_at) / MACRO_GAP_UNIT_MS;
+
+    macro->keys[macro->len] = ((uint16_t)mods << 8) | keycode;
+    macro->gap[macro->len]  = gap > 250 ? 250 : gap;
+    macro->len++;
+}
+
 // Called for every key press while recording. Basic keys are stored with
-// the modifiers held at the time; mod-tap and layer-tap taps count as their
-// tap key, holds don't (their modifier shows up in get_mods() on the next
-// key). Everything else (layers, custom keys, RGB) is skipped.
+// the modifiers held at the time plus any built into the keycode (Lower's
+// S(KC_ENTER), A(KC_BSPC), ¡, ¿...); mod-tap and layer-tap taps count as
+// their tap key, holds don't (their modifier shows up in get_mods() on the
+// next key). ñ and ü are stored as their two taps. Everything else
+// (layers, other custom keys, RGB) is skipped.
 static void macro_record_key(uint16_t keycode, keyrecord_t *record) {
+    macro_t *macro = &user_config.macro[macro_recording];
+
+    // ñ and ü as tap_mac_accent() sends them: the Option dead key without
+    // Shift, then the letter, shifted for a capital. Both or neither.
+    if (keycode == ES_NTIL || keycode == ES_UDIA) {
+        if (macro->len + 2 > MACRO_MAX_KEYS) {
+            macro_stop_recording();
+            oled_show_message("FULL");
+            return;
+        }
+        uint8_t letter = keycode == ES_NTIL ? KC_N : KC_U;
+        uint8_t mods   = get_mods() | get_weak_mods() | get_oneshot_mods();
+        mods           = (mods & 0x0F) | (mods >> 4);
+        bool upper     = (mods & MOD_LSFT) || is_caps_word_on() || host_keyboard_led_state().caps_lock;
+        mods &= ~MOD_LSFT;
+        macro_append(mods | MOD_LALT, letter, true);
+        macro_append(upper ? mods | MOD_LSFT : mods, letter, false);
+        macro_last_key_at = timer_read32();
+        if (macro->len == MACRO_MAX_KEYS) {
+            macro_stop_recording();
+            oled_show_message("FULL");
+        }
+        return;
+    }
+
+    uint8_t builtin_mods = 0;
     if (IS_QK_MOD_TAP(keycode)) {
         if (record->tap.count == 0) {
             return;
@@ -210,13 +249,15 @@ static void macro_record_key(uint16_t keycode, keyrecord_t *record) {
             return;
         }
         keycode = QK_LAYER_TAP_GET_TAP_KEYCODE(keycode);
+    } else if (IS_QK_MODS(keycode)) {
+        builtin_mods = QK_MODS_GET_MODS(keycode) & 0x0F; // either side as left
+        keycode      = QK_MODS_GET_BASIC_KEYCODE(keycode);
     }
     if (keycode <= KC_TRNS || !IS_QK_BASIC(keycode) || IS_MODIFIER_KEYCODE(keycode)) {
         return;
     }
 
-    macro_t *macro = &user_config.macro[macro_recording];
-    uint8_t  mods  = get_mods() | get_weak_mods() | get_oneshot_mods();
+    uint8_t mods = get_mods() | get_weak_mods() | get_oneshot_mods();
     // Caps Word adds its Shift after this runs, and Caps Lock is host state
     // that playback can't count on, so store the Shift they give. Caps Word
     // shifts letters and - (to _) when no mod other than Shift or AltGr is
@@ -236,11 +277,8 @@ static void macro_record_key(uint16_t keycode, keyrecord_t *record) {
         keycode = KC_GRV;
         mods &= ~MOD_LALT;
     }
-    uint32_t gap   = macro->len == 0 ? 0 : timer_elapsed32(macro_last_key_at) / MACRO_GAP_UNIT_MS;
-
-    macro->keys[macro->len] = ((uint16_t)mods << 8) | keycode;
-    macro->gap[macro->len]  = gap > 250 ? 250 : gap;
-    macro->len++;
+    // After the overrides: they only look at the held mods.
+    macro_append(mods | builtin_mods, keycode, true);
     macro_last_key_at = timer_read32();
 
     if (macro->len == MACRO_MAX_KEYS) {

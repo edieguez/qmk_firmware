@@ -31,7 +31,8 @@ Lock. One tap also turns Caps Lock off.
   screen's keylog stays off while you record.
 - Up to 32 keys per slot. Capitals and symbols are kept, including capitals
   from Caps Word and Caps Lock, and `~` and `` ` `` typed through Shift+Esc
-  and Option+'. Survives power-off.
+  and Option+'. Lower's keys work too (¡ ¿ ñ ü, word delete, Shift+Enter,
+  line jumps); ñ and ü take two of the 32 keys. Survives power-off.
   `EMPTY` means nothing is recorded yet.
 
 ## Screenshots (`9,1`)
