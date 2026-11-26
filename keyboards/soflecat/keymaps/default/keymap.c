@@ -217,7 +217,16 @@ static void macro_record_key(uint16_t keycode, keyrecord_t *record) {
 
     macro_t *macro = &user_config.macro[macro_recording];
     uint8_t  mods  = get_mods() | get_weak_mods() | get_oneshot_mods();
-    mods           = (mods & 0x0F) | (mods >> 4); // right mods count as left
+    // Caps Word adds its Shift after this runs, and Caps Lock is host state
+    // that playback can't count on, so store the Shift they give. Caps Word
+    // shifts letters and - (to _) when no mod other than Shift or AltGr is
+    // held, as in process_caps_word() and caps_word_press_user(); macOS Caps
+    // Lock only shifts letters.
+    bool letter = keycode >= KC_A && keycode <= KC_Z;
+    if ((is_caps_word_on() && (letter || keycode == KC_MINS) && !(mods & ~(MOD_MASK_SHIFT | MOD_BIT(KC_RALT)))) || (letter && host_keyboard_led_state().caps_lock)) {
+        mods |= MOD_BIT(KC_LSFT);
+    }
+    mods = (mods & 0x0F) | (mods >> 4); // right mods count as left
     uint32_t gap   = macro->len == 0 ? 0 : timer_elapsed32(macro_last_key_at) / MACRO_GAP_UNIT_MS;
 
     macro->keys[macro->len] = ((uint16_t)mods << 8) | keycode;
