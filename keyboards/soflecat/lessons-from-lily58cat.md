@@ -253,7 +253,10 @@ decision first; the rest are fixes.
     their two taps (dead key, then letter), which costs two of the 32
     slots.
 
-19. **Paced macro playback can't be stopped** — open. It blocks the
+19. **Paced macro playback can't be stopped** — done (2026-11-26):
+    playback runs from `housekeeping_task_user()` one key at a
+    time, fast or paced; any key press stops it (`STOP`) and doesn't type.
+    It blocked the
     keyboard with `wait_ms()` for up to 32 × 2.5 s = 80 s, with no abort.
     Options: a lower gap cap, a cap on the total, or play from
     `housekeeping_task_user()` one key at a time so another press can
