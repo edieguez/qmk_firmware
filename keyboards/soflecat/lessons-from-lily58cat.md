@@ -225,8 +225,9 @@ decision first; the rest are fixes.
       board was last active. Look for that signal in the ChibiOS USB
       driver state.
 
-16. **Macro recording misses Caps Word** — done (2026-11-26). Caps Word's and Caps Lock's Shift are now stored with the key
-    (Caps Lock: letters only, as on macOS). `process_record_user()`
+16. **Macro recording misses Caps Word** — done (2026-11-26). Caps
+    Word's and Caps Lock's Shift are now stored with the key (Caps Lock:
+    letters only, as on macOS). `process_record_user()`
     runs before `process_caps_word()`, so the weak Shift that Caps Word adds
     in `caps_word_press_user()` isn't there yet when `macro_record_key()`
     reads the mods: letters typed under Caps Word are saved lowercase.
@@ -234,8 +235,9 @@ decision first; the rest are fixes.
     the stored mods for `KC_A`–`KC_Z` and `KC_MINS` when
     `is_caps_word_on()`.
 
-17. **Macro recording ignores the key overrides** — open. Overrides run
-    after `process_record_user()`, and playback's `tap_code16()` bypasses
+17. **Macro recording ignores the key overrides** — done (2026-11-26): Shift+Esc is stored as `~`, Option+' as `` ` ``.
+    Overrides run after `process_record_user()`, and playback's
+    `tap_code16()` bypasses
     them, so Shift+Esc is recorded and replayed as Shift+Esc, not `~`, and
     Option+' as Option+', not `` ` ``. Fix: map the two override chords to
     their result in `macro_record_key()`.
