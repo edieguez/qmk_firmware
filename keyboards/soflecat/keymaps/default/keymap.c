@@ -116,7 +116,14 @@ static int8_t        macro_held = -1;
 static uint16_t      macro_held_since;
 static bool          macro_held_played;
 
+// Knob changes are saved once the knob has rested HRM_SAVE_DELAY_MS, not on
+// every detent, to spare the flash behind the emulated EEPROM.
+#define HRM_SAVE_DELAY_MS 1000
+static bool     hrm_terms_dirty = false;
+static uint32_t hrm_terms_changed_at;
+
 static void hrm_terms_save(void) {
+    hrm_terms_dirty = false;
     eeconfig_update_user_datablock(user_config.term, offsetof(user_config_t, term), sizeof(user_config.term));
 }
 
@@ -153,7 +160,8 @@ void keyboard_post_init_user(void) {
     }
 }
 
-// Clamps, saves if it changed, and shows the value either way.
+// Clamps, schedules a save if it changed (see housekeeping_task_user()), and
+// shows the value either way.
 static void hrm_term_set(enum hrm_mod mod, uint16_t term) {
     if (term < HRM_TERM_MIN) {
         term = HRM_TERM_MIN;
@@ -162,7 +170,8 @@ static void hrm_term_set(enum hrm_mod mod, uint16_t term) {
     }
     if (term != user_config.term[mod]) {
         user_config.term[mod] = term;
-        hrm_terms_save();
+        hrm_terms_dirty       = true;
+        hrm_terms_changed_at  = timer_read32();
     }
     oled_show_value(hrm_mod_name[mod], user_config.term[mod]);
 }
@@ -348,6 +357,9 @@ void housekeeping_task_user(void) {
         macro_play(macro_held);
     }
     macro_play_task();
+    if (hrm_terms_dirty && timer_elapsed32(hrm_terms_changed_at) >= HRM_SAVE_DELAY_MS) {
+        hrm_terms_save();
+    }
 }
 
 void post_process_record_user(uint16_t keycode, keyrecord_t *record) {
@@ -735,7 +747,7 @@ bool rgb_matrix_indicators_advanced_user(uint8_t led_min, uint8_t led_max) {
     for (uint8_t row = 0; row < MATRIX_ROWS; row++) {
         for (uint8_t col = 0; col < MATRIX_COLS; col++) {
             uint8_t index = g_led_config.matrix_co[row][col];
-            if (index < led_min || index >= led_max || index == NO_LED) {
+            if (index < led_min || index >= led_max) { // NO_LED is past led_max too
                 continue;
             }
             if (keymap_key_to_keycode(layer, (keypos_t){col, row}) > KC_TRNS) {
