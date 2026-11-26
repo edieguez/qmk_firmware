@@ -137,6 +137,11 @@ static const char *oled_message_current(void) {
 #define KEYLOG_CLEAR_MS 30000
 static char     keylog[KEYLOG_LEN + 1];
 static uint32_t keylog_written_at = 0;
+static bool     keylog_paused     = false;
+
+void oled_keylog_pause(bool paused) {
+    keylog_paused = paused;
+}
 
 static char keycode_to_char(uint16_t keycode) {
     if (keycode >= KC_A && keycode <= KC_Z) {
@@ -181,6 +186,9 @@ static void update_keylog(uint16_t keycode, const keyrecord_t *record) {
         memset(keylog, ' ', KEYLOG_LEN);
         keylog[KEYLOG_LEN] = '\0';
         initialized         = true;
+    }
+    if (keylog_paused) {
+        return;
     }
 
     // Mod-tap and layer-tap keycodes arrive raw. Log the tap keycode, and

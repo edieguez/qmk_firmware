@@ -131,6 +131,6 @@ Most stray `.hex`/`.bin`/`.uf2` files at the repo root are local build artifacts
    - Item 5 to discuss: prune the 42 RGB effects.
    - Item 11 to discuss: Lower duplicates (right knob vs Lower+Y/O, Lower+Enter vs home-row Shift+Enter, Lower+Backspace vs Alt+Backspace).
    - Item 9, roadmap: one OS-adaptive Sofle layout (Linux on a PC, macOS on a Mac).
-   - Done: items 1, 2, 3, 4, 6, 7, 8, 10, 12, 13. No thumb is free.
-   - Items 14–21, open: findings from the 2026-11-26 code review (login macro safety and recording gaps, the stuck-suspend reset during normal sleep (parked), EEPROM writes per knob detent, a dead check). The user wants to work through them next.
+   - Done: items 1, 2, 3, 4, 6, 7, 8, 10, 12, 13, 14. No thumb is free. The `4,0`/`4,1` slots are general macros, not only logins (the code still says `LOGIN_*`).
+   - Items 15–21, open: findings from the 2026-11-26 code review (item 15, the stuck-suspend reset during normal sleep, is parked; macro recording gaps, EEPROM writes per knob detent, a dead check). The user is working through them.
 4. **Drop the `#26481` cherry-pick** once upstream `master` contains it (it didn't as of the last `git fetch upstream`). A rebase drops it automatically.
