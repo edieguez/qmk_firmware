@@ -22,15 +22,19 @@
 // RGB changes are shown. The screen is 5 columns wide; oled_show_value()
 // puts `label` over `value`, oled_show_message() takes preformatted text
 // with newlines. Both last 1.5 s; a sticky message stays until dismissed or
-// replaced by another message.
+// replaced by another message. oled_keylog_pause(true) stops logging keys
+// until it's called with false (the keymap pauses it while recording a
+// macro).
 #ifdef OLED_ENABLE
 void oled_show_value(const char *label, uint16_t value);
 void oled_show_message(const char *text);
 void oled_show_message_sticky(const char *text);
 void oled_dismiss_message(void);
+void oled_keylog_pause(bool paused);
 #else
 static inline void oled_show_value(const char *label, uint16_t value) {}
 static inline void oled_show_message(const char *text) {}
 static inline void oled_show_message_sticky(const char *text) {}
 static inline void oled_dismiss_message(void) {}
+static inline void oled_keylog_pause(bool paused) {}
 #endif

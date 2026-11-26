@@ -189,23 +189,21 @@ BASE today: │ Lg1 │ Lg2 │Globe│Lower│Space│ │Enter│Bs/Up│  =  
 ## Part 5: code review findings (2026-11-26)
 
 Found in a review of `keymap.c` and `soflecat.c` at `09334ee518`. The build
-is clean (no warnings) and `qmk lint` passes. None of these is implemented.
-Items 14 and 15 need a decision first; the rest are fixes.
+is clean (no warnings) and `qmk lint` passes. Items 14 and 15 needed a
+decision first; the rest are fixes.
 
-14. **Login macros: safety** — open, to discuss.
+14. **Macro slots: safety** — done (2026-11-26).
+    The slots hold general macros, not only logins (the code still calls
+    them `LOGIN_*`).
     - **Stored in plain text.** `user_config.login[]` lives in the emulated
-      EEPROM in flash. Anyone with the board can type it with one thumb
-      press, and BOOTSEL plus `picotool` can dump it.
-    - **Easy to fire by accident.** A stray tap on `4,0`/`4,1` on BASE types
-      the login into whatever window has focus (a chat, a terminal), Enter
-      included if one was recorded.
-    - **Options:** play only on a hold, or only from Adjust; refuse to record
-      Enter so a stray press never submits; keep the logins for low-value
-      secrets only.
-    - **Keylog:** while recording, the keys still type, so the OLED keylog
-      shows the login for up to 30 s (`KEYLOG_CLEAR_MS`). Could be skipped
-      while `login_recording >= 0`. Playback isn't logged (`tap_code16()`
-      bypasses `process_record`).
+      EEPROM in flash; BOOTSEL plus `picotool` can dump it. No firmware
+      fix; only matters for what gets recorded.
+    - **Easy to fire by accident** — fixed: a slot plays only when its
+      thumb is held `LOGIN_HOLD_MS` (= `TAPPING_TERM`); a tap shows `HOLD`.
+    - **Enter** — kept: a macro may submit on its own.
+    - **Keylog** — fixed: paused while recording (`oled_keylog_pause()`).
+      Playback was never logged (`tap_code16()` bypasses
+      `process_record`).
 
 15. **Stuck-suspend recovery resets on every normal sleep** — open,
     parked. `suspend_power_down_kb()` can't tell a stuck suspend from a

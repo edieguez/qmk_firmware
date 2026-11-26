@@ -82,14 +82,16 @@ enum hrm_mod { HRM_ALT, HRM_CTRL, HRM_CMD, HRM_SHIFT, HRM_MOD_COUNT };
 static const char *const hrm_mod_name[HRM_MOD_COUNT] = {"ALT", "CTRL", "CMD", "SHIFT"};
 static const uint16_t    hrm_term_default[HRM_MOD_COUNT] = HRM_TERM_DEFAULTS;
 
-// Login macros: two recorded key sequences on the outer left thumbs. Tap
-// plays as fast as the host takes it; with a home row Shift held it plays at
-// the recorded pace. Adjust + the same thumb records (press again to stop).
+// Login macros: two recorded key sequences on the outer left thumbs. Hold
+// the thumb to play as fast as the host takes it; with a home row Shift held
+// it plays at the recorded pace. A tap only shows HOLD, so a stray press
+// types nothing. Adjust + the same thumb records (press again to stop).
 // Each key is stored with the modifiers held at the time and the gap since
 // the previous key.
 #define LOGIN_SLOTS 2
 #define LOGIN_MAX_KEYS 32
 #define LOGIN_GAP_UNIT_MS 10 // gap[] unit; 250 units = 2.5 s max
+#define LOGIN_HOLD_MS TAPPING_TERM
 
 typedef struct {
     uint8_t  len;
@@ -109,6 +111,10 @@ static user_config_t user_config     = {.term = HRM_TERM_DEFAULTS};
 static enum hrm_mod  hrm_selected    = HRM_SHIFT; // what the knob adjusts
 static int8_t        login_recording = -1;        // slot being recorded, or -1
 static uint32_t      login_last_key_at;
+// The thumb held to play a slot, or -1; played once it's held LOGIN_HOLD_MS.
+static int8_t        login_held = -1;
+static uint16_t      login_held_since;
+static bool          login_held_played;
 
 static void hrm_terms_save(void) {
     eeconfig_update_user_datablock(user_config.term, offsetof(user_config_t, term), sizeof(user_config.term));
@@ -171,6 +177,7 @@ static void hrm_terms_show(void) {
 static void login_stop_recording(void) {
     uint8_t slot    = login_recording;
     login_recording = -1;
+    oled_keylog_pause(false);
     login_save(slot);
     oled_dismiss_message();
     oled_show_value("SAVED", user_config.login[slot].len);
@@ -183,6 +190,7 @@ static void login_start_recording(uint8_t slot) {
     }
     user_config.login[slot].len = 0;
     login_recording             = slot;
+    oled_keylog_pause(true); // keep the recorded keys off the screen
     snprintf(text, sizeof(text), "REC\n%u", slot + 1);
     oled_show_message_sticky(text);
 }
@@ -245,6 +253,13 @@ static void login_play(uint8_t slot) {
     set_mods(mods);
 }
 
+void housekeeping_task_user(void) {
+    if (login_held >= 0 && !login_held_played && timer_elapsed(login_held_since) >= LOGIN_HOLD_MS) {
+        login_held_played = true;
+        login_play(login_held);
+    }
+}
+
 // Option+N / Option+U is a dead key on macOS; the letter after it gets the
 // accent. Shift (or Caps Word, which never sees this key) only applies to
 // the letter, since Option+Shift+N is a different character.
@@ -301,16 +316,27 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
             }
             return false;
         case LOGIN_1:
-        case LOGIN_2:
+        case LOGIN_2: {
+            uint8_t slot = keycode - LOGIN_1;
             if (record->event.pressed) {
-                uint8_t slot = keycode - LOGIN_1;
                 if (login_recording == slot) {
-                    login_stop_recording();
+                    login_stop_recording(); // a press stops, no hold needed
                 } else {
-                    login_play(slot);
+                    // housekeeping_task_user() plays it once held long enough.
+                    // The press time, not now: a mod-tap held before it can
+                    // delay the event.
+                    login_held        = slot;
+                    login_held_since  = record->event.time;
+                    login_held_played = false;
                 }
+            } else if (login_held == slot) {
+                if (!login_held_played) {
+                    oled_show_message("HOLD");
+                }
+                login_held = -1;
             }
             return false;
+        }
         case LOGIN_REC_1:
         case LOGIN_REC_2:
             if (record->event.pressed) {
@@ -480,8 +506,8 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 /*
  * BASE. Home row mods on A S D F and J K L ;. Lower and Adjust are thumb
  * holds, Upper is held Backspace. Delete is Lower+Esc, backtick is Option+'.
- * The outer left thumbs type the recorded logins: tap for fast, with a home
- * row Shift held for the recorded pace. Screenshots on the right thumb next
+ * The outer left thumbs type the recorded logins: hold for fast, with a home
+ * row Shift held for the recorded pace; a tap only shows HOLD. Screenshots on the right thumb next
  * to Adjust: tap area, double tap whole screen, hold the capture panel.
  * ,-----------------------------------------------------.                    ,-----------------------------------------------------.
  * | Esc  |   1  |   2  |   3  |   4  |   5  |                                |   6  |   7  |   8  |   9  |   0  |   -  |
