@@ -25,6 +25,7 @@ Lock. One tap also turns Caps Lock off.
 - **Type it fast:** hold the thumb (a moment, like a home row mod). A
   quick tap only shows `HOLD` and types nothing.
 - **Type it at the pace you recorded:** hold F or J, then hold the thumb.
+- **Stop it:** press any key while it plays (`STOP`). That key doesn't type.
 - **Record:** hold Adjust, press the thumb (`REC` on the screen), type the
   keys, press the thumb again (`SAVED` and the key count).
 - Any key sequence works, not only logins; Enter is recorded too. The

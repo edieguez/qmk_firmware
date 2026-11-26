@@ -287,32 +287,73 @@ static void macro_record_key(uint16_t keycode, keyrecord_t *record) {
     }
 }
 
+// Playback runs in the background, one key per housekeeping_task_user()
+// call, so the keyboard keeps working; at the recorded pace a key waits for
+// its gap. Any key press stops it (STOP) and is swallowed, see
+// process_record_user(). The keylog is paused meanwhile so the stopping key
+// isn't logged either.
+static int8_t   macro_playing = -1; // slot being played, or -1
+static uint8_t  macro_play_pos;
+static bool     macro_play_paced;
+static uint32_t macro_play_next_at;
+static bool     macro_keylog_resume; // resume in post_process_record_user()
+
 static void macro_play(uint8_t slot) {
-    const macro_t *macro = &user_config.macro[slot];
-    if (macro->len == 0) {
+    if (user_config.macro[slot].len == 0) {
         oled_show_value("EMPTY", slot + 1);
         return;
     }
-    uint8_t mods  = get_mods();
-    bool    paced = (mods | get_weak_mods() | get_oneshot_mods()) & MOD_MASK_SHIFT;
-    // The Shift that picks the paced mode must not capitalise the macro.
-    del_mods(MOD_MASK_SHIFT);
+    macro_play_paced = (get_mods() | get_weak_mods() | get_oneshot_mods()) & MOD_MASK_SHIFT;
     del_weak_mods(MOD_MASK_SHIFT);
     del_oneshot_mods(MOD_MASK_SHIFT);
-    send_keyboard_report();
-    for (uint8_t i = 0; i < macro->len; i++) {
-        if (paced && macro->gap[i]) {
-            wait_ms(macro->gap[i] * MACRO_GAP_UNIT_MS);
-        }
-        tap_code16(macro->keys[i]);
+    macro_playing      = slot;
+    macro_play_pos     = 0;
+    macro_play_next_at = timer_read32();
+    oled_keylog_pause(true);
+}
+
+static void macro_play_stop(void) {
+    macro_playing = -1;
+    oled_keylog_pause(macro_recording >= 0);
+}
+
+static void macro_play_task(void) {
+    if (macro_playing < 0 || (macro_play_paced && !timer_expired32(timer_read32(), macro_play_next_at))) {
+        return;
     }
-    set_mods(mods);
+    const macro_t *macro = &user_config.macro[macro_playing];
+    // A held Shift (the one that picked the paced mode) must not capitalise
+    // the keys; it's put back after each one, in case it's still held.
+    uint8_t mods = get_mods();
+    if (mods & MOD_MASK_SHIFT) {
+        del_mods(MOD_MASK_SHIFT);
+        send_keyboard_report();
+    }
+    tap_code16(macro->keys[macro_play_pos]);
+    if (mods & MOD_MASK_SHIFT) {
+        set_mods(mods);
+        send_keyboard_report();
+    }
+    macro_play_pos++;
+    if (macro_play_pos >= macro->len) {
+        macro_play_stop();
+        return;
+    }
+    macro_play_next_at = timer_read32() + macro->gap[macro_play_pos] * MACRO_GAP_UNIT_MS;
 }
 
 void housekeeping_task_user(void) {
     if (macro_held >= 0 && !macro_held_played && timer_elapsed(macro_held_since) >= MACRO_HOLD_MS) {
         macro_held_played = true;
         macro_play(macro_held);
+    }
+    macro_play_task();
+}
+
+void post_process_record_user(uint16_t keycode, keyrecord_t *record) {
+    if (macro_keylog_resume) {
+        macro_keylog_resume = false;
+        macro_play_stop();
     }
 }
 
@@ -330,6 +371,15 @@ static void tap_mac_accent(uint16_t dead_key, uint8_t letter) {
 }
 
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
+    // A press during playback only stops it. Releases go through, so keys
+    // held before (the macro thumb, Shift) let go normally. The keylog
+    // resumes after post_process_record_kb() has skipped this press.
+    if (macro_playing >= 0 && record->event.pressed) {
+        macro_playing       = -1;
+        macro_keylog_resume = true;
+        oled_show_message("STOP");
+        return false;
+    }
     if (macro_recording >= 0 && record->event.pressed && !(keycode >= MACRO_1 && keycode <= MACRO_REC_2)) {
         macro_record_key(keycode, record);
     }
