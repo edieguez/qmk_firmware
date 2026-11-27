@@ -31,7 +31,7 @@ Flash size doesn't matter here (RP2040, ~2 MB). It does on the Lily58.
 
 ## Files
 
-- `keyboard.json` — matrix, encoder, split, 42 RGB Matrix animations, per-key LED positions (`rgb_matrix.layout`, keyed by matrix position), the `LAYOUT` macro.
+- `keyboard.json` — matrix, encoder, split, 22 RGB Matrix animations (one per look; plain colour makes 23, see backlog item 5), per-key LED positions (`rgb_matrix.layout`, keyed by matrix position; Esc, Tab, Caps and the ten thumbs are flagged as modifiers, `flags: 1`, so `alphas_mods` has two colours), the `LAYOUT` macro.
 - `soflecat.c` — keyboard-level hooks: both OLEDs, the OLED message (RGB changes and the keymap's `oled_show_value()`), keylog, and a stuck-USB-suspend recovery (see below).
 - `soflecat.h` — the keyboard header; declares `oled_show_value()`, `oled_show_message()`, `oled_show_message_sticky()` and `oled_dismiss_message()` for the keymap.
 - `keymaps/default/keymap.c` — layers, custom keycodes, tap dances (Caps, screenshots), tap-hold tuning callbacks, key overrides, Chordal Hold layout, layer-overlay RGB indicator, encoder map.

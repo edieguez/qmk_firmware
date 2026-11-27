@@ -128,9 +128,8 @@ Most stray `.hex`/`.bin`/`.uf2` files at the repo root are local build artifacts
 1. **Lily58 macOS keymap** (`-km macos`): not yet tested on a Mac. Dictation and Do Not Disturb need binding in System Settings (Ctrl+Option+Cmd+D/N). It also no longer fits when built with Homebrew avr-gcc 8.5 (see Technical traps).
 2. **Sofle, on the `soflecat` branch** (flashed and tested): line start/end (Cmd+Left/Right), PgUp/PgDn on Lower's outer column, home row mod tapping terms tuned from Adjust with the left knob and saved to EEPROM, Adjust on the right outer thumb `9,0`, Delete on Lower+Esc, two macro slots on the outer left thumbs (play on hold, any key stops playback, recording keeps Caps Word, overrides, Lower's keys and ñ/ü), screenshot tap dance on `9,1`, tapping terms saved once the knob rests. Move `master` onto it (force push, see Branches) when the user says so.
 3. **Sofle backlog:** `keyboards/soflecat/lessons-from-lily58cat.md`.
-   - Item 5 to discuss: prune the 42 RGB effects.
    - Item 11 to discuss: Lower duplicates (right knob vs Lower+Y/O, Lower+Enter vs home-row Shift+Enter, Lower+Backspace vs Alt+Backspace).
    - Item 9, roadmap: one OS-adaptive Sofle layout (Linux on a PC, macOS on a Mac).
    - Item 15, parked: the stuck-suspend reset fires on every sleep over 60 s and half-wakes the Mac for 45 s (`USB2_plug` DarkWake); the left OLED stayed off during it, unexplained. Fix idea in the backlog.
-   - Done: items 1, 2, 3, 4, 6, 7, 8, 10, 12, 13, 14, 16–21 (14–21 are the 2026-11-26 code review findings). No thumb is free. The `4,0`/`4,1` slots are general macros (`MACRO_*`; renamed from `LOGIN_*` on 2026-11-26).
+   - Done: items 1, 2, 3, 4, 5 (22 RGB effects, one per look; modifier LED flags for `alphas_mods`), 6, 7, 8, 10, 12, 13, 14, 16–21 (14–21 are the 2026-11-26 code review findings). No thumb is free. The `4,0`/`4,1` slots are general macros (`MACRO_*`; renamed from `LOGIN_*` on 2026-11-26).
 4. **Drop the `#26481` cherry-pick** once upstream `master` contains it (it didn't as of the last `git fetch upstream`). A rebase drops it automatically.

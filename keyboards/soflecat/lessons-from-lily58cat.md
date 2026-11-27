@@ -95,8 +95,19 @@ BASE today: │ Lg1 │ Lg2 │Globe│Lower│Space│ │Enter│Bs/Up│  =  
 
 ## Part 2: more improvements, to discuss
 
-5. **Prune the RGB Matrix effect list** — open, to discuss.
-   `keyboard.json` enables 42 animations, many near-duplicates: `band_sat` /
+5. **Prune the RGB Matrix effect list** — done (2026-11-26). All 50 QMK effects were tried on the board, then grouped by look
+   and one kept per group: `alphas_mods`, `gradient_left_right`,
+   `breathing`, `band_spiral_val`, `cycle_all`, `cycle_left_right`,
+   `cycle_out_in_dual`, `cycle_spiral`, `flower_blooming`, `raindrops`,
+   `hue_wave`, `pixel_rain`, `pixel_fractal`, `typing_heatmap`,
+   `digital_rain`, `solid_reactive_simple`, `solid_reactive_multiwide`,
+   `solid_reactive_multicross`, `solid_reactive_multinexus`, `multisplash`,
+   `starlight_smooth`, `riverflow` (plus plain colour: 23). The multi
+   reactive variants react to every held key. `alphas_mods` looked like
+   plain colour because every LED was flagged as a key; Esc, Tab, Caps and
+   the thumbs are now modifiers (`flags: 1`). The OLED shows the mode name
+   for 3 s, with `REACT` under the effects that need typing. Before:
+   `keyboard.json` enabled 42 animations, many near-duplicates: `band_sat` /
    `band_val`, `band_pinwheel_sat` / `band_pinwheel_val`, `band_spiral_sat` /
    `band_spiral_val`, seven `cycle_*` variants, and eight `solid_reactive_*`
    variants. On the Lily strip, look-alike effects made Mode± tedious. The
