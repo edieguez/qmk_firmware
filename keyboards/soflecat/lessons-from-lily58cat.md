@@ -169,8 +169,10 @@ BASE today: │ Lg1 │ Lg2 │Globe│Lower│Space│ │Enter│Bs/Up│  =  
     gives `` ` `` through `grave_key_override`, and Shift+Esc gives `~`.
     Delete moved from Lower+M (`8,4`) into the freed slot.
 
-11. **Other duplicates of the same kind** — open, to discuss (found in a
-    review on 2026-11-17, not yet decided):
+11. **Other duplicates of the same kind** — decided 2026-11-26: keep all
+    three. The knob is for long jumps and the keys for short ones;
+    Lower+Enter and Lower+Backspace are one-handed and skip the home row mod
+    timing. Found in a review on 2026-11-17:
     - **Lower's right knob** sends Option+Left/Right, the same as Lower+Y
       (`6,5`) and Lower+O (`6,2`). One of the two is redundant.
     - **Lower+Enter = Shift+Enter** (`9,4`). Home row Shift (F or J) plus
