@@ -21,8 +21,8 @@
 // Show a message on the master OLED, replacing the status screen, the way
 // RGB changes are shown. The screen is 5 columns wide; oled_show_value()
 // puts `label` over `value`, oled_show_message() takes preformatted text
-// with newlines. Both last 1.5 s; a sticky message stays until dismissed or
-// replaced by another message. oled_keylog_pause(true) stops logging keys
+// with newlines. Both last 1.5 s (the RGB mode name 3 s); a sticky message
+// stays until dismissed or replaced by another message. oled_keylog_pause(true) stops logging keys
 // until it's called with false (the keymap pauses it while recording a
 // macro).
 #ifdef OLED_ENABLE

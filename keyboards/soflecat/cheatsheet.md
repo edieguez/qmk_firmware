@@ -101,4 +101,6 @@ hands (F and J share Shift).
 
 The left (main) screen shows the layer, active modifiers, Caps Word / Caps
 Lock and the last keys typed; messages (RGB changes, timings, macros) show
-there for 1.5 s. The right screen shows the bongo cat and your typing speed.
+there for 1.5 s (an effect name for 3 s; `REACT` under it means the effect
+only shows when you type). The right screen shows the bongo cat and your
+typing speed.
