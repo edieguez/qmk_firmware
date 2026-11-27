@@ -25,6 +25,7 @@
 // does the keymap (see soflecat.h).
 #define OLED_MESSAGE_BUF_LEN 48
 #define OLED_MESSAGE_DISPLAY_MS 1500
+#define OLED_MODE_NAME_DISPLAY_MS 3000 // long names take a moment to read
 
 static char     oled_message[OLED_MESSAGE_BUF_LEN] = "";
 static uint32_t oled_message_shown_until = 0;
@@ -95,7 +96,13 @@ static void poll_rgb_status(void) {
     } else if (enabled != last_enabled) {
         oled_show_text("RGB", enabled ? "ON" : "OFF");
     } else if (mode != last_mode) {
-        oled_show_text("RGB MODE", rgb_matrix_get_mode_name(mode));
+        // REACT under the name marks the effects that only show something
+        // when you type: the reactive ones, the splashes and the heatmap.
+        const char *name  = rgb_matrix_get_mode_name(mode);
+        bool        react = strstr(name, "REACTIVE") || strstr(name, "SPLASH") || strcmp(name, "TYPING_HEATMAP") == 0;
+        snprintf(oled_message, sizeof(oled_message), "RGB MODE\n%s%s", name, react ? "\n\nREACT" : "");
+        oled_message_posted();
+        oled_message_shown_until = timer_read32() + OLED_MODE_NAME_DISPLAY_MS;
     } else if (hue != last_hue) {
         oled_show_value("RGB HUE", hue);
     } else if (sat != last_sat || sat_key_pressed) {
