@@ -213,6 +213,9 @@ decision first; the rest are fixes.
       fix; only matters for what gets recorded.
     - **Easy to fire by accident** — fixed: a slot plays only when its
       thumb is held `MACRO_HOLD_MS` (= `TAPPING_TERM`); a tap shows `HOLD`.
+      Changed later on 2026-11-26: double tap plays, a 500 ms hold records
+      (Adjust's recording keys dropped), a single tap shows `2X`, and an
+      empty recording keeps the old macro.
     - **Enter** — kept: a macro may submit on its own.
     - **Keylog** — fixed: paused while recording (`oled_keylog_pause()`).
       Playback was never logged (`tap_code16()` bypasses

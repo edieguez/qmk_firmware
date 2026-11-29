@@ -44,11 +44,9 @@ enum custom_keycodes {
     HRM_KNOB_DN,
     HRM_SHOW,
     HRM_RESET,
-    // Macro slots, see macro_t. Play on the BASE thumbs, record on Adjust.
+    // Macro slots, see macro_t. Hold the thumb to record, double tap to play.
     MACRO_1,
     MACRO_2,
-    MACRO_REC_1,
-    MACRO_REC_2,
 };
 
 #define ES_IQUE A(S(KC_SLSH)) // ¿
@@ -83,15 +81,16 @@ static const char *const hrm_mod_name[HRM_MOD_COUNT] = {"ALT", "CTRL", "CMD", "S
 static const uint16_t    hrm_term_default[HRM_MOD_COUNT] = HRM_TERM_DEFAULTS;
 
 // Macro slots: two recorded key sequences on the outer left thumbs. Hold
-// the thumb to play as fast as the host takes it; with a home row Shift held
-// it plays at the recorded pace. A tap only shows HOLD, so a stray press
-// types nothing. Adjust + the same thumb records (press again to stop).
-// Each key is stored with the modifiers held at the time and the gap since
-// the previous key.
+// the thumb MACRO_REC_HOLD_MS to record (press it again to stop and save);
+// double tap it to play as fast as the host takes it, or at the recorded
+// pace with a home row Shift held. A single tap only shows 2X, so a stray
+// press types nothing. Each key is stored with the modifiers held at the
+// time and the gap since the previous key.
 #define MACRO_SLOTS 2
 #define MACRO_MAX_KEYS 32
 #define MACRO_GAP_UNIT_MS 10 // gap[] unit; 250 units = 2.5 s max
-#define MACRO_HOLD_MS TAPPING_TERM
+#define MACRO_REC_HOLD_MS 500 // longer than a tap-hold: a hold wipes the slot
+#define MACRO_DOUBLE_TAP_MS TAPPING_TERM // release to second press
 
 typedef struct {
     uint8_t  len;
@@ -111,10 +110,16 @@ static user_config_t user_config     = {.term = HRM_TERM_DEFAULTS};
 static enum hrm_mod  hrm_selected    = HRM_SHIFT; // what the knob adjusts
 static int8_t        macro_recording = -1;        // slot being recorded, or -1
 static uint32_t      macro_last_key_at;
-// The thumb held to play a slot, or -1; played once it's held MACRO_HOLD_MS.
+// The thumb being held, or -1; recording starts once it's held
+// MACRO_REC_HOLD_MS. macro_tapped is the slot whose thumb was just tapped,
+// waiting MACRO_DOUBLE_TAP_MS for the second tap.
 static int8_t        macro_held = -1;
 static uint16_t      macro_held_since;
-static bool          macro_held_played;
+static bool          macro_held_recording;
+static int8_t        macro_tapped = -1;
+static uint16_t      macro_tapped_at;
+// The slot as it was before recording, put back if nothing gets recorded.
+static macro_t       macro_backup;
 
 // Knob changes are saved once the knob has rested HRM_SAVE_DELAY_MS, not on
 // every detent, to spare the flash behind the emulated EEPROM.
@@ -187,8 +192,14 @@ static void macro_stop_recording(void) {
     uint8_t slot    = macro_recording;
     macro_recording = -1;
     oled_keylog_pause(false);
-    macro_save(slot);
     oled_dismiss_message();
+    if (user_config.macro[slot].len == 0) {
+        // Nothing typed (a hold by mistake): keep the old macro.
+        user_config.macro[slot] = macro_backup;
+        oled_show_value("KEPT", user_config.macro[slot].len);
+        return;
+    }
+    macro_save(slot);
     oled_show_value("SAVED", user_config.macro[slot].len);
 }
 
@@ -197,6 +208,7 @@ static void macro_start_recording(uint8_t slot) {
     if (macro_recording >= 0) {
         macro_stop_recording();
     }
+    macro_backup                = user_config.macro[slot];
     user_config.macro[slot].len = 0;
     macro_recording             = slot;
     oled_keylog_pause(true); // keep the recorded keys off the screen
@@ -352,9 +364,14 @@ static void macro_play_task(void) {
 }
 
 void housekeeping_task_user(void) {
-    if (macro_held >= 0 && !macro_held_played && timer_elapsed(macro_held_since) >= MACRO_HOLD_MS) {
-        macro_held_played = true;
-        macro_play(macro_held);
+    if (macro_held >= 0 && !macro_held_recording && timer_elapsed(macro_held_since) >= MACRO_REC_HOLD_MS) {
+        macro_held_recording = true;
+        macro_start_recording(macro_held);
+    }
+    // A single tap whose second tap never came: hint at the double tap.
+    if (macro_tapped >= 0 && timer_elapsed(macro_tapped_at) > MACRO_DOUBLE_TAP_MS) {
+        macro_tapped = -1;
+        oled_show_message("2X");
     }
     macro_play_task();
     if (hrm_terms_dirty && timer_elapsed32(hrm_terms_changed_at) >= HRM_SAVE_DELAY_MS) {
@@ -392,7 +409,7 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
         oled_show_message("STOP");
         return false;
     }
-    if (macro_recording >= 0 && record->event.pressed && !(keycode >= MACRO_1 && keycode <= MACRO_REC_2)) {
+    if (macro_recording >= 0 && record->event.pressed && keycode != MACRO_1 && keycode != MACRO_2) {
         macro_record_key(keycode, record);
     }
 
@@ -439,33 +456,27 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
             if (record->event.pressed) {
                 if (macro_recording == slot) {
                     macro_stop_recording(); // a press stops, no hold needed
+                } else if (macro_tapped == slot && timer_elapsed(macro_tapped_at) <= MACRO_DOUBLE_TAP_MS) {
+                    macro_tapped = -1; // second tap: play now
+                    macro_play(slot);
                 } else {
-                    // housekeeping_task_user() plays it once held long enough.
-                    // The press time, not now: a mod-tap held before it can
-                    // delay the event.
-                    macro_held        = slot;
-                    macro_held_since  = record->event.time;
-                    macro_held_played = false;
+                    // housekeeping_task_user() starts recording once it's
+                    // held long enough. The press time, not now: a mod-tap
+                    // held before it can delay the event.
+                    macro_tapped         = -1;
+                    macro_held           = slot;
+                    macro_held_since     = record->event.time;
+                    macro_held_recording = false;
                 }
             } else if (macro_held == slot) {
-                if (!macro_held_played) {
-                    oled_show_message("HOLD");
+                if (!macro_held_recording) {
+                    macro_tapped    = slot; // first tap, wait for the second
+                    macro_tapped_at = record->event.time;
                 }
                 macro_held = -1;
             }
             return false;
         }
-        case MACRO_REC_1:
-        case MACRO_REC_2:
-            if (record->event.pressed) {
-                uint8_t slot = keycode - MACRO_REC_1;
-                if (macro_recording == slot) {
-                    macro_stop_recording();
-                } else {
-                    macro_start_recording(slot);
-                }
-            }
-            return false;
         default:
             return true;
     }
@@ -624,9 +635,9 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 /*
  * BASE. Home row mods on A S D F and J K L ;. Lower and Adjust are thumb
  * holds, Upper is held Backspace. Delete is Lower+Esc, backtick is Option+'.
- * The outer left thumbs type the recorded macros: hold for fast, with a home
- * row Shift held for the recorded pace; a tap only shows HOLD. Screenshots on the right thumb next
- * to Adjust: tap area, double tap whole screen, hold the capture panel.
+ * The outer left thumbs are macro slots: hold to record (press again to
+ * save), double tap to play, with a home row Shift held for the recorded
+ * pace. Screenshots on the right thumb next to Adjust: tap area, double tap whole screen, hold the capture panel.
  * ,-----------------------------------------------------.                    ,-----------------------------------------------------.
  * | Esc  |   1  |   2  |   3  |   4  |   5  |                                |   6  |   7  |   8  |   9  |   0  |   -  |
  * |------+------+------+------+------+------|                                |------+------+------+------+------+------|
@@ -704,8 +715,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
  * four, B resets them; the values are kept in EEPROM. Left knob click: Do Not
  * Disturb. Right knob: previous/next track. Dictation (Ctrl+Opt+Cmd+D) and Do
  * Not Disturb (Ctrl+Opt+Cmd+N) are chords that have to be bound in System
- * Settings. The outer left thumbs record their macro: press to start, press
- * again (or the thumb on BASE) to stop and save.
+ * Settings.
  * ,-----------------------------------------------------.                    ,-----------------------------------------------------.
  * |RGBTog|Mode- |Mode+ | Hue- | Hue+ |      |                                | Sat- | Sat+ | Bri- | Bri+ | Spd- | Spd+ |
  * |------+------+------+------+------+------|                                |------+------+------+------+------+------|
@@ -715,7 +725,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
  * |------+------+------+------+------+------|  DND  |                |       |------+------+------+------+------+------|
  * |      |      |      |      |      |Reset |-------|                |-------|      |      |      |      |      |      |
  * `-----------------------------------------/       /                \      \-----------------------------------------'
- *                       | Rec1 | Rec2 |      |      |      |    |      |      |      |      |ADJUST|
+ *                       |      |      |      |      |      |    |      |      |      |      |ADJUST|
  *                       `----------------------------------'              '------''---------------------------'
  */
     [_ADJUST] = LAYOUT(
@@ -723,7 +733,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
         KC_TRNS,  KC_TRNS, KC_MCTL, KC_TRNS,   LCAG(KC_D), KC_TRNS,                                     KC_TRNS, KC_TRNS, KC_TRNS,  KC_TRNS, KC_TRNS, KC_TRNS,
         KC_TRNS,  HRM_SEL_ALT, HRM_SEL_CTRL, HRM_SEL_CMD, HRM_SEL_SHIFT, HRM_SHOW,                        KC_TRNS, KC_TRNS, KC_TRNS,  KC_TRNS, KC_TRNS, KC_TRNS,
         KC_TRNS,  KC_TRNS, KC_TRNS, KC_TRNS,   KC_TRNS,    HRM_RESET, LCAG(KC_N),       KC_TRNS,           KC_TRNS, KC_TRNS, KC_TRNS,  KC_TRNS, KC_TRNS, KC_TRNS,
-                                    MACRO_REC_1, MACRO_REC_2, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,  KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS
+                                    KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,  KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS
     ),
 };
 
