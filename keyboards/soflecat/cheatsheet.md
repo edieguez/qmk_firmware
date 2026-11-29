@@ -22,12 +22,14 @@ Lock. One tap also turns Caps Lock off.
 
 ## Macro slots (`4,0`, `4,1`)
 
-- **Type it fast:** hold the thumb (a moment, like a home row mod). A
-  quick tap only shows `HOLD` and types nothing.
-- **Type it at the pace you recorded:** hold F or J, then hold the thumb.
+- **Type it fast:** double tap the thumb. A single tap only shows `2X` and
+  types nothing.
+- **Type it at the pace you recorded:** hold F or J, then double tap the
+  thumb.
 - **Stop it:** press any key while it plays (`STOP`). That key doesn't type.
-- **Record:** hold Adjust, press the thumb (`REC` on the screen), type the
-  keys, press the thumb again (`SAVED` and the key count).
+- **Record:** hold the thumb half a second (`REC` on the screen), type the
+  keys, press the thumb again (`SAVED` and the key count). Stopping without
+  typing anything keeps the old macro (`KEPT`).
 - Any key sequence works, not only logins; Enter is recorded too. The
   screen's keylog stays off while you record.
 - Up to 32 keys per slot. Capitals and symbols are kept, including capitals
@@ -66,7 +68,6 @@ F1–F5 on the number row, F6–F10 on Q–T, F11/F12 on D/F. Left knob zooms
   left knob click. Dictation and Do Not Disturb are Ctrl+Option+Cmd+D/N and
   must be bound in System Settings.
 - **Right knob:** previous/next track.
-- **Record macros:** Adjust + `4,0` / `4,1`, see above.
 
 ### Tuning the home row mods
 
