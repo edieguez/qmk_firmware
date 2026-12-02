@@ -426,6 +426,22 @@ bool oled_task_kb(void) {
     return false;
 }
 
+
+// Master only: SPLIT_OLED_ENABLE copies its on/off state to the slave, so
+// both screens sleep and wake at the same moment.
+void housekeeping_task_kb(void) {
+#    ifdef OLED_IDLE_TIMEOUT_MS
+    if (is_keyboard_master()) {
+        if (last_input_activity_elapsed() > OLED_IDLE_TIMEOUT_MS) {
+            oled_off();
+        } else {
+            oled_on();
+        }
+    }
+#    endif
+    housekeeping_task_user();
+}
+
 #endif
 
 // If USB stays suspended with no bus reset (it happens after a host
