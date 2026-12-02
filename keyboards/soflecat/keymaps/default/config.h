@@ -37,6 +37,13 @@
 #define RGB_MATRIX_SOLID_REACTIVE_GRADIENT_MODE // reactive flash hue drifts over time
 #define RGB_MATRIX_MODE_NAME_ENABLE // mode name on the OLED
 #define RGB_MATRIX_SLEEP
+// Same idle time as the screens. Both halves read the master's activity time
+// (SPLIT_ACTIVITY_ENABLE), so the lights go off together.
+#define RGB_MATRIX_TIMEOUT 300000 // 5 minutes
+// The master alone decides when the screens sleep (soflecat.c) and the slave
+// follows, so both go off together. The driver's own per-half timeout is off.
+#define OLED_TIMEOUT 0
+#define OLED_IDLE_TIMEOUT_MS 300000 // 5 minutes
 #define OLED_FADE_OUT
 #define OLED_FADE_OUT_INTERVAL 5
 #define RGB_MATRIX_MAXIMUM_BRIGHTNESS 100 // higher can brown out the controller
