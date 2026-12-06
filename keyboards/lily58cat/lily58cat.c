@@ -161,10 +161,10 @@ static bool rgb_status_active(void) {
 
 #    endif
 
-// Last 20 typed characters, bottom of the master OLED. Only keys with an
+// Last 25 typed characters, bottom of the master OLED. Only keys with an
 // obvious single character are logged. Cleared after 30 s idle so a
 // password doesn't linger.
-#    define KEYLOG_LEN 20
+#    define KEYLOG_LEN 25 // 5 rows of 5
 #    define KEYLOG_CLEAR_MS 30000
 static char     keylog[KEYLOG_LEN + 1];
 static uint32_t keylog_written_at = 0;
@@ -250,26 +250,21 @@ void post_process_record_kb(uint16_t keycode, keyrecord_t *record) {
 // Icon glyphs are at 0x80+ in lib/glcdfont.c, taken from
 // splitkb/aurora/sofle_v2. The master OLED is portrait, 5 columns x 16 rows.
 
-// Layer numbers follow enum layers in keymap.c.
-static void render_layer_icon(uint8_t layer) {
-    static const char PROGMEM base_layer[]   = {0x20, 0x94, 0x95, 0x96, 0x20, 0x20, 0xb4, 0xb5, 0xb6, 0x20, 0x20, 0xd4, 0xd5, 0xd6, 0x20, 0};
-    static const char PROGMEM lower_layer[]  = {0x20, 0x9a, 0x9b, 0x9c, 0x20, 0x20, 0xba, 0xbb, 0xbc, 0x20, 0x20, 0xda, 0xdb, 0xdc, 0x20, 0};
-    static const char PROGMEM upper_layer[]  = {0x20, 0x97, 0x98, 0x99, 0x20, 0x20, 0xb7, 0xb8, 0xb9, 0x20, 0x20, 0xd7, 0xd8, 0xd9, 0x20, 0};
-    static const char PROGMEM adjust_layer[] = {0x20, 0x9d, 0x9e, 0x9f, 0x20, 0x20, 0xbd, 0xbe, 0xbf, 0x20, 0x20, 0xdd, 0xde, 0xdf, 0x20, 0};
-
-    switch (layer) {
-        case 1:
-            oled_write_P(lower_layer, false);
-            break;
-        case 2:
-            oled_write_P(upper_layer, false);
-            break;
-        case 3:
-            oled_write_P(adjust_layer, false);
-            break;
-        default:
-            oled_write_P(base_layer, false);
+// Base shows Miryoku's seal logo (miryoku-roa-32.png from the Miryoku
+// repository, 5x4 glyphs at 0x80, 0xa0, 0xc0 and 0x94 in lib/glcdfont.c).
+// Any other layer shows its name as a lit (inverted) block, so a held layer
+// stands out at a glance. Names follow enum layers in keymap.c, from layer 1.
+static void render_layer_name(uint8_t layer) {
+    static const char PROGMEM base_logo[] = {0x80, 0x81, 0x82, 0x83, 0x84, 0xa0, 0xa1, 0xa2, 0xa3, 0xa4, 0xc0, 0xc1, 0xc2, 0xc3, 0xc4, 0x94, 0x95, 0x96, 0x97, 0x98, 0};
+    static const char PROGMEM names[][6]  = {" NAV ", " NUM ", "MEDIA", " SYM ", " FUN "};
+    if (layer == 0 || layer > ARRAY_SIZE(names)) {
+        oled_write_P(base_logo, false);
+        return;
     }
+    oled_write_P(PSTR("     "), true);
+    oled_write_P(names[layer - 1], true);
+    oled_write_P(PSTR("     "), true);
+    oled_write_P(PSTR("     "), false); // row 3, under the logo
 }
 
 // Fillers between two icons so the pair reads as one shape. Rows 1 and 2.
@@ -311,8 +306,36 @@ static void render_mod_icons(uint8_t modifiers) {
     render_icon_pair(ctrl ? ctrl_on : ctrl_off, shift ? shift_on : shift_off, ctrl, shift);
 }
 
-// Rows: 0-2 layer icon, 4-5 Super/Alt, 6-7 Ctrl/Shift, 9 CAPS, 10 WORD,
-// 12-15 keylog. 3, 8 and 11 are spacers.
+extern uint8_t oled_buffer[];
+
+// What write_keylog() last drew. Emptied when the screen is cleared.
+static char keylog_drawn[KEYLOG_LEN + 1];
+
+// The keylog is written to rows 10-14 and then moved 2 px down, since
+// oled_set_cursor() only places text on 8 px rows. The portrait buffer is
+// 32 columns wide, one byte per 8 vertical pixels. Only redrawn on change:
+// rewriting the unshifted text marks the screen dirty every frame.
+static void write_keylog(void) {
+    if (strcmp(keylog, keylog_drawn) == 0) {
+        return;
+    }
+    strcpy(keylog_drawn, keylog);
+    oled_set_cursor(0, 10);
+    oled_write(keylog, false);
+    for (uint8_t x = 0; x < 32; x++) {
+        uint8_t carry = 0;
+        for (uint16_t i = 10 * 32 + x; i < 16 * 32; i += 32) {
+            uint8_t byte = i < 15 * 32 ? oled_buffer[i] : 0;
+            oled_write_raw_byte((byte << 2) | carry, i);
+            carry = byte >> 6;
+        }
+    }
+}
+
+// Every block 2 px apart. Rows (8 px): 0-3 Miryoku logo, or 0-2 layer name,
+// 4-5 Super/Alt, 6-7 Ctrl/Shift, 8 CAPS, 9 WORD, then the keylog from pixel
+// 82. The logo and icon glyphs sit at the top of their rows and WORD 1 px
+// down, which makes the gaps.
 static void render_status(void) {
 #    ifdef RGBLIGHT_ENABLE
     // oled_write() leaves cells it doesn't draw alone, so clear when
@@ -323,6 +346,7 @@ static void render_status(void) {
     bool           is_rgb_message       = rgb_status_active();
     if (is_rgb_message != last_was_rgb_message || (is_rgb_message && drawn_rgb_version != rgb_status_version)) {
         oled_clear();
+        keylog_drawn[0]      = '\0';
         last_was_rgb_message = is_rgb_message;
         drawn_rgb_version    = rgb_status_version;
     }
@@ -336,22 +360,24 @@ static void render_status(void) {
 #    endif
 
     oled_set_cursor(0, 0);
-    render_layer_icon(get_highest_layer(layer_state));
+    render_layer_name(get_highest_layer(layer_state));
 
     oled_set_cursor(0, 4);
     render_mod_icons(get_mods() | get_speculative_mods());
 
     led_t led_usb_state = host_keyboard_led_state();
-    oled_set_cursor(0, 9);
+    oled_set_cursor(0, 8);
     oled_write_P(PSTR("CAPS "), led_usb_state.caps_lock);
-    oled_set_cursor(0, 10);
-    oled_write_P(PSTR("WORD "), is_caps_word_on());
+    oled_set_cursor(0, 9);
+    // WORD in its own glyphs (0x99-0x9c), drawn 1 px lower than the font's
+    // letters, so it sits 2 px below CAPS.
+    static const char PROGMEM word[] = {0x99, 0x9a, 0x9b, 0x9c, ' ', 0};
+    oled_write_P(word, is_caps_word_on());
 
     if (timer_elapsed32(keylog_written_at) > KEYLOG_CLEAR_MS) {
         clear_keylog();
     }
-    oled_set_cursor(0, 12);
-    oled_write(keylog, false);
+    write_keylog();
 }
 
 oled_rotation_t oled_init_kb(oled_rotation_t rotation) {

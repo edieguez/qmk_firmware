@@ -213,8 +213,8 @@ keys and AltGr behave as on Linux):
    letter (Flow Tap treats that as typing). Pause a beat before holding it.
 6. **Tap then hold opens the layer.** Holding Backspace right after tapping it gives NUM, not
    repeated deletes. Repeat from NAV's Backspace/Delete thumbs instead.
-7. The OLED shows the layer: the Lower icon means NAV, Upper means NUM and Adjust means MEDIA.
-   SYM and FUN show the base icon.
+7. The top of the left screen shows the Miryoku logo on BASE, and a lit block with the layer's
+   name (NAV, NUM, SYM, FUN or MEDIA) while a thumb is held.
 
 ## Left out on purpose
 

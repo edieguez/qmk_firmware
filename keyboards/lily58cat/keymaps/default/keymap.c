@@ -10,16 +10,16 @@
 // plain Tab. Space/Nav is on 4,3.
 #include QMK_KEYBOARD_H
 
-// Order chosen for render_layer_icon() in lily58cat.c, which shows layers
-// 1/2/3 with the Lower/Upper/Adjust icons and the rest with the base icon.
+// The order must match the layer names in render_layer_name() in lily58cat.c.
 enum layers {
     _BASE,
-    _NAV,   // "Lower" icon
-    _NUM,   // "Upper" icon
-    _MEDIA, // "Adjust" icon
+    _NAV,
+    _NUM,
+    _MEDIA,
     _SYM,
     _FUN,
 };
+_Static_assert(_NAV == 1 && _NUM == 2 && _MEDIA == 3 && _SYM == 4 && _FUN == 5, "update render_layer_name() in lily58cat.c");
 
 enum {
     TD_CAPS = 0, // Caps Word on tap, Caps Lock on double tap
