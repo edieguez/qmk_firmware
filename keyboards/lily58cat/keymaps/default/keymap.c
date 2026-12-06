@@ -25,17 +25,61 @@ enum {
     TD_CAPS = 0, // Caps Word on tap, Caps Lock on double tap
 };
 
-// Home row mods in Miryoku's order, Super Alt Ctrl Shift from the pinky in.
+#ifdef LILY58CAT_MACOS
+enum custom_keycodes {
+    MAC_GLOBE = SAFE_RANGE, // consumer usage 0x29D, which QMK has no keycode for
+};
+#endif
+
+// Everything that differs between the Linux keymap (default) and the macOS
+// one (keymaps/macos, which defines LILY58CAT_MACOS and includes this file).
+// Both hosts use US International, so the dead-key handling is shared. The
+// layer diagrams below show the Linux keys.
+#ifdef LILY58CAT_MACOS
+// Cmd sits where Ctrl is on Linux, so Cmd+C/V/Z use the same fingers.
+#    define HM_A LCTL_T(KC_A)
+#    define HM_D LGUI_T(KC_D)
+#    define HM_K RGUI_T(KC_K)
+#    define HM_SCLN RCTL_T(KC_SCLN)
+#    define PNK_MOD KC_LCTL // plain mods on the layers, pinky and middle finger
+#    define MID_MOD KC_LGUI
+#    define U_UNDO G(KC_Z) // Miryoku's MAC clipboard option
+#    define U_REDO SGUI(KC_Z)
+#    define U_CUT G(KC_X)
+#    define U_COPY G(KC_C)
+#    define U_PSTE G(KC_V)
+#    define OS_HOME G(KC_LEFT) // Home/End scroll the document on macOS
+#    define OS_END G(KC_RGHT)
+#    define OS_BRIU KC_F15 // what macOS treats as brightness keys
+#    define OS_BRID KC_F14
+#    define OS_SHOT SGUI(KC_4) // area screenshot
+#    define OS_SUPER MAC_GLOBE
+#else
+// Miryoku's order, Super Alt Ctrl Shift from the pinky in.
+#    define HM_A LGUI_T(KC_A)
+#    define HM_D LCTL_T(KC_D)
+#    define HM_K RCTL_T(KC_K)
+#    define HM_SCLN RGUI_T(KC_SCLN)
+#    define PNK_MOD KC_LGUI
+#    define MID_MOD KC_LCTL
+#    define U_UNDO C(KC_Z) // Miryoku's WIN clipboard option
+#    define U_REDO C(KC_Y)
+#    define U_CUT C(KC_X)
+#    define U_COPY C(KC_C)
+#    define U_PSTE C(KC_V)
+#    define OS_HOME KC_HOME
+#    define OS_END KC_END
+#    define OS_BRIU KC_BRIU
+#    define OS_BRID KC_BRID
+#    define OS_SHOT KC_PSCR
+#    define OS_SUPER KC_LGUI
+#endif
 // Left Alt on the right hand too, as Miryoku does: Right Alt is AltGr on
 // US International.
-#define HM_A LGUI_T(KC_A)
 #define HM_S LALT_T(KC_S)
-#define HM_D LCTL_T(KC_D)
 #define HM_F LSFT_T(KC_F)
 #define HM_J RSFT_T(KC_J)
-#define HM_K RCTL_T(KC_K)
 #define HM_L LALT_T(KC_L)
-#define HM_SCLN RGUI_T(KC_SCLN)
 
 // AltGr on X and . held, as in Miryoku. On US International that gives
 // ñ (AltGr+N), ¿ (AltGr+/), ¡ (AltGr+1) and the rest directly.
@@ -48,13 +92,6 @@ enum {
 #define SYM_ENT LT(_SYM, KC_ENT)
 #define NUM_BSPC LT(_NUM, KC_BSPC)
 #define FUN_DEL LT(_FUN, KC_DEL)
-
-// Clipboard on Nav: Miryoku's WIN option (Ctrl shortcuts work on Linux too)
-#define U_UNDO C(KC_Z)
-#define U_REDO C(KC_Y)
-#define U_CUT C(KC_X)
-#define U_COPY C(KC_C)
-#define U_PSTE C(KC_V)
 
 // ACTION_TAP_DANCE_DOUBLE sends the second tap with register_code16(), which
 // bypasses process_record, so CW_TOGG can't be used there. Toggle Caps Word
@@ -75,6 +112,9 @@ static void caps_dance_finished(tap_dance_state_t *state, void *user_data) {
 
 static void caps_dance_reset(tap_dance_state_t *state, void *user_data) {
     if (caps_dance_sent_capslock) {
+#ifdef LILY58CAT_MACOS
+        wait_ms(100); // macOS drops a Caps Lock press that releases too fast
+#endif
         unregister_code(KC_CAPS);
     }
 }
@@ -138,6 +178,11 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
                 }
             }
             return !quot_was_grave;
+#ifdef LILY58CAT_MACOS
+        case MAC_GLOBE:
+            host_consumer_send(record->event.pressed ? AC_NEXT_KEYBOARD_LAYOUT_SELECT : 0);
+            return false;
+#endif
         default:
             return true;
     }
@@ -214,7 +259,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
         KC_TAB,      KC_Q,    KC_W,    KC_E,    KC_R,    KC_T,                          KC_Y,    KC_U,    KC_I,    KC_O,    KC_P,    KC_BSLS,
         TD(TD_CAPS), HM_A,    HM_S,    HM_D,    HM_F,    KC_G,                          KC_H,    HM_J,    HM_K,    HM_L,    HM_SCLN, KC_QUOT,
         KC_LBRC,     KC_Z,    AG_X,    KC_C,    KC_V,    KC_B,    KC_EQL,      KC_MPLY, KC_N,    KC_M,    KC_COMM, AG_DOT,  KC_SLSH, KC_RBRC,
-                                   KC_PSCR, MED_ESC, NAV_SPC, KC_TAB,          SYM_ENT, NUM_BSPC, FUN_DEL, KC_LGUI
+                                   OS_SHOT, MED_ESC, NAV_SPC, KC_TAB,          SYM_ENT, NUM_BSPC, FUN_DEL, OS_SUPER
     ),
 
 
@@ -245,8 +290,8 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     [_NAV] = LAYOUT(
         _______, _______, _______, _______, _______, _______,                       _______, _______, _______, _______, _______, _______,
         _______, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX,                       U_REDO,  U_PSTE,  U_COPY,  U_CUT,   U_UNDO,  _______,
-        _______, KC_LGUI, KC_LALT, KC_LCTL, KC_LSFT, XXXXXXX,                       KC_LEFT, KC_DOWN, KC_UP,   KC_RGHT, CW_TOGG, _______,
-        _______, XXXXXXX, KC_ALGR, XXXXXXX, XXXXXXX, XXXXXXX, _______,     _______, KC_HOME, KC_PGDN, KC_PGUP, KC_END,  KC_INS,  _______,
+        _______, PNK_MOD, KC_LALT, MID_MOD, KC_LSFT, XXXXXXX,                       KC_LEFT, KC_DOWN, KC_UP,   KC_RGHT, CW_TOGG, _______,
+        _______, XXXXXXX, KC_ALGR, XXXXXXX, XXXXXXX, XXXXXXX, _______,     _______, OS_HOME, KC_PGDN, KC_PGUP, OS_END,  KC_INS,  _______,
                                    _______, XXXXXXX, XXXXXXX, XXXXXXX,     KC_ENT,  KC_BSPC, KC_DEL,  _______
     ),
 
@@ -267,7 +312,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     [_NUM] = LAYOUT(
         _______, _______, _______, _______, _______, _______,                       _______, _______, _______, _______, _______, _______,
         _______, KC_LBRC, KC_7,    KC_8,    KC_9,    KC_RBRC,                       XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, _______,
-        _______, KC_SCLN, KC_4,    KC_5,    KC_6,    KC_EQL,                        XXXXXXX, KC_LSFT, KC_LCTL, KC_LALT, KC_LGUI, _______,
+        _______, KC_SCLN, KC_4,    KC_5,    KC_6,    KC_EQL,                        XXXXXXX, KC_LSFT, MID_MOD, KC_LALT, PNK_MOD, _______,
         _______, KC_GRV,  KC_1,    KC_2,    KC_3,    KC_BSLS, _______,     _______, XXXXXXX, XXXXXXX, XXXXXXX, KC_ALGR, XXXXXXX, _______,
                                    _______, KC_DOT,  KC_0,    KC_MINS,     XXXXXXX, XXXXXXX, XXXXXXX, _______
     ),
@@ -292,8 +337,8 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     [_MEDIA] = LAYOUT(
         _______, _______, _______, _______, _______, _______,                       _______, _______, _______, _______, _______, _______,
         _______, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX,                       UG_NEXT, UG_HUEU, UG_SATU, UG_VALU, UG_TOGG, _______,
-        _______, KC_LGUI, KC_LALT, KC_LCTL, KC_LSFT, XXXXXXX,                       KC_MPRV, KC_VOLD, KC_VOLU, KC_MNXT, KC_BRIU, _______,
-        _______, XXXXXXX, KC_ALGR, XXXXXXX, XXXXXXX, XXXXXXX, _______,     _______, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, KC_BRID, _______,
+        _______, PNK_MOD, KC_LALT, MID_MOD, KC_LSFT, XXXXXXX,                       KC_MPRV, KC_VOLD, KC_VOLU, KC_MNXT, OS_BRIU, _______,
+        _______, XXXXXXX, KC_ALGR, XXXXXXX, XXXXXXX, XXXXXXX, _______,     _______, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, OS_BRID, _______,
                                    _______, XXXXXXX, XXXXXXX, XXXXXXX,     KC_MSTP, KC_MPLY, KC_MUTE, _______
     ),
 
@@ -315,7 +360,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     [_SYM] = LAYOUT(
         _______, _______, _______, _______, _______, _______,                       _______, _______, _______, _______, _______, _______,
         _______, KC_LCBR, KC_AMPR, KC_ASTR, KC_LPRN, KC_RCBR,                       XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, _______,
-        _______, KC_COLN, KC_DLR,  KC_PERC, KC_CIRC, KC_PLUS,                       XXXXXXX, KC_LSFT, KC_LCTL, KC_LALT, KC_LGUI, _______,
+        _______, KC_COLN, KC_DLR,  KC_PERC, KC_CIRC, KC_PLUS,                       XXXXXXX, KC_LSFT, MID_MOD, KC_LALT, PNK_MOD, _______,
         _______, KC_TILD, KC_EXLM, KC_AT,   KC_HASH, KC_PIPE, _______,     _______, XXXXXXX, XXXXXXX, XXXXXXX, KC_ALGR, XXXXXXX, _______,
                                    _______, KC_LPRN, KC_RPRN, KC_UNDS,     XXXXXXX, XXXXXXX, XXXXXXX, _______
     ),
@@ -337,8 +382,8 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
  */
     [_FUN] = LAYOUT(
         _______, _______, _______, _______, _______, _______,                       _______, _______, _______, _______, _______, _______,
-        _______, KC_F12,  KC_F7,   KC_F8,   KC_F9,   KC_PSCR,                       XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, _______,
-        _______, KC_F11,  KC_F4,   KC_F5,   KC_F6,   KC_SCRL,                       XXXXXXX, KC_LSFT, KC_LCTL, KC_LALT, KC_LGUI, _______,
+        _______, KC_F12,  KC_F7,   KC_F8,   KC_F9,   OS_SHOT,                       XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, _______,
+        _______, KC_F11,  KC_F4,   KC_F5,   KC_F6,   KC_SCRL,                       XXXXXXX, KC_LSFT, MID_MOD, KC_LALT, PNK_MOD, _______,
         _______, KC_F10,  KC_F1,   KC_F2,   KC_F3,   KC_PAUS, _______,     _______, XXXXXXX, XXXXXXX, XXXXXXX, KC_ALGR, XXXXXXX, _______,
                                    _______, KC_APP,  KC_SPC,  KC_TAB,      XXXXXXX, XXXXXXX, XXXXXXX, _______
     ),

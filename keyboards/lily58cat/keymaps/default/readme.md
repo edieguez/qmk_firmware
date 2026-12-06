@@ -7,7 +7,8 @@ earlier layout, which was removed (it's still in git history). If you get stuck
 you can always reach for them, but try to use the layers.
 
 ```bash
-qmk flash -kb lily58cat -km default   # press reset on the half when it waits, then do the other half
+qmk flash -kb lily58cat -km default   # Linux; press reset on the half when it waits, then do the other half
+qmk flash -kb lily58cat -km macos     # macOS, see "macOS version" below
 ```
 
 ## The one rule
@@ -158,6 +159,23 @@ and F12 up the pinky column. Alt+F4 = hold Delete, hold L (Alt), tap S (F4).
 
 This is Miryoku's vi Media layer. Prev Vol- Vol+ Next sit where ← ↓ ↑ → are on NAV.
 Screen brightness on `;` and `/` is an addition (Miryoku has none). The underglow has no Mode-.
+
+## macOS version
+
+`-km macos` is the same layout with Mac keys. The diagrams in this guide show the Linux keys;
+on the Mac these change (the Mac's input source must be **U.S. International – PC**, so the dead
+keys and AltGr behave as on Linux):
+
+| Key | Linux | macOS |
+|---|---|---|
+| A / `;` held, pinky mod on layers | Super | **Ctrl** |
+| D / K held, middle-finger mod on layers | Ctrl | **Cmd** (Cmd+C/V/Z use the same fingers as Ctrl on Linux) |
+| NAV clipboard row | Ctrl+Y/V/C/X/Z | Cmd+Shift+Z, Cmd+V/C/X/Z |
+| NAV N / `.` | Home / End | Cmd+← / Cmd+→ (line start / end) |
+| MEDIA `;` / `/` | screen brightness | F15 / F14 (what macOS uses for brightness) |
+| `4,1`, FUN T | PrtSc | Cmd+Shift+4 (area screenshot) |
+| `9,1` | Super | Globe (input sources, emoji, fn shortcuts) |
+| X / `.` held | AltGr | Right Option, which US International – PC uses as AltGr |
 
 ## Where did it go?
 
