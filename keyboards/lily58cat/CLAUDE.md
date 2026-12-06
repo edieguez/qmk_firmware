@@ -18,6 +18,8 @@ qmk compile -kb lily58cat -km macos     # macOS, untested on a Mac so far
 qmk flash   -kb lily58cat -km default   # press reset on the half when avrdude waits; repeat for the other half
 ```
 
+A third keymap, `miryoku` (`-km miryoku`), is a standalone Miryoku test: QWERTY base, Miryoku's vi layers, plain mods on the holding hand, no Mouse/Button layers (mouse keys don't fit). It shares nothing with `default`/`macos` beyond the keyboard-level files; its own `config.h` sets `QUICK_TAP_TERM_PER_KEY` (guarded by an `#error` in its `keymap.c`). `keymaps/miryoku/readme.md` is the user's guide to it.
+
 No `CONVERT_TO`: this is a real AVR Pro Micro. The user flashes the board themselves. Compile and hand over the command, then wait for their test result. Bootmagic: hold `0,0` (Esc) while plugging in the left half, or `5,0` (`-`) for the right half. There's no `QK_BOOT` key on purpose.
 
 ## Flash budget (28,672 B, 97–100% used depending on the compiler)
