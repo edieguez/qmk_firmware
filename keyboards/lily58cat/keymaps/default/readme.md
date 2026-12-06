@@ -1,14 +1,13 @@
 # Lily58 Miryoku (QWERTY): a guide to getting used to it
 
-This keymap is a test of Miryoku on the Lily58. The letters stay ordinary QWERTY.
-What changes is the thumbs: each thumb key does one thing when tapped and
-switches to a layer when held. The other keys (number row, outer columns, inner
-keys, outer thumbs) stay the same as the default keymap. If you get stuck you
-can always reach for them, but try to use the layers.
+This is the Lily58's layout: Miryoku with ordinary QWERTY letters. Each thumb
+key does one thing when tapped and switches to a layer when held. The other keys
+(number row, outer columns, inner keys, outer thumbs) stay as they were in the
+earlier layout, which was removed (it's still in git history). If you get stuck
+you can always reach for them, but try to use the layers.
 
 ```bash
-qmk flash -kb lily58cat -km miryoku   # press reset on the half when it waits, then do the other half
-qmk flash -kb lily58cat -km default   # go back to the usual layout
+qmk flash -kb lily58cat -km default   # press reset on the half when it waits, then do the other half
 ```
 
 ## The one rule
@@ -41,7 +40,7 @@ repeated Backspace or Delete, hold Space (NAV) and hold the Backspace or Delete 
 ├──────┼──────┼──────┼──────┼──────┼──────┤                    ├──────┼──────┼──────┼──────┼──────┼──────┤
 │CW/Cap│  A   │  S   │  D   │  F   │  G   ├──────┐    ┌──────┤  H   │  J   │  K   │  L   │  ;   │  '   │
 │      │Super │ Alt  │ Ctrl │Shift │      │      │    │      │      │Shift │ Ctrl │ Alt  │Super │      │
-├──────┼──────┼──────┼──────┼──────┼──────┤ Del  │    │ Play ├──────┼──────┼──────┼──────┼──────┼──────┤
+├──────┼──────┼──────┼──────┼──────┼──────┤  =   │    │ Play ├──────┼──────┼──────┼──────┼──────┼──────┤
 │  [   │  Z   │  X   │  C   │  V   │  B   │      │    │      │  N   │  M   │  ,   │  .   │  /   │  ]   │
 │      │      │AltGr │      │      │      │      │    │      │      │      │      │AltGr │      │      │
 └──────┴──────┴──────┼──────┼──────┼──────┼──────┤    ├──────┼──────┼──────┼──────┼──────┴──────┴──────┘
@@ -51,12 +50,12 @@ repeated Backspace or Delete, hold Space (NAV) and hold the Backspace or Delete 
                        4,1    4,2    4,3    4,4        9,4    9,3    9,2    9,1
 ```
 
-The lower line on a key is what it does when held. Compared with the default keymap:
+The lower line on a key is what it does when held. Compared with the earlier layout:
 
 - **Space moved** from `4,4` to `4,3` (hold it for NAV), and **Enter** stays on `9,4`. `4,4` is now a plain Tab.
 - Backspace is on `9,3` (it used to be Backspace/Upper there), and Delete is on `9,2`, where `=` used to be.
 - **Home row mods follow Miryoku:** Super, Alt, Ctrl, Shift from the pinky in, the
-  same on both hands. Compared with the default keymap, **Alt and Super swap**: Alt is
+  same on both hands. Compared with the earlier layout, **Alt and Super swap**: Alt is
   now on S and L, Super on A and `;`. Ctrl (D, K) and Shift (F, J) don't move.
 - **AltGr on X and `.`** (hold): AltGr+N = ñ, AltGr+/ = ¿, AltGr+1 = ¡, AltGr+Y = ü.
 - Lower, Upper and Adjust are gone. Their keys now live in NAV, FUN and MEDIA.
@@ -162,20 +161,20 @@ Screen brightness on `;` and `/` is an addition (Miryoku has none). The underglo
 
 ## Where did it go?
 
-| I want | Default keymap | Miryoku |
+| I want | Earlier layout | Miryoku |
 |---|---|---|
 | Arrows | Lower + H J K L | **Space** + H J K L |
 | Word jump | Lower + Y / O | Space + Ctrl (D) + ← / → |
 | Home / End | Lower + outer column | Space + N / `.` |
 | PgUp / PgDn | Lower + outer column | Space + `,` / M |
 | Copy / Paste / Undo | Ctrl + C / V / Z | the same, or Space + I / U / P |
-| Delete | inner key `4,5` | **Delete thumb** `9,2` (inner key still works) |
+| Delete | inner key `4,5` | **Delete thumb** `9,2` |
 | Delete a word | Lower + Backspace | Ctrl (D) + Backspace thumb |
 | Shift + Enter | Lower + Enter | Shift (F) + Enter thumb |
 | ñ ü ¿ ¡ | Lower + N / U / `/` / 1 | hold X (AltGr) + N / Y / `/` / 1 |
 | ` and ~ | Lower + Esc, Shift + Esc | Backspace + Z, Enter + Z, then Space (Shift + Esc still works) |
 | Numbers | number row | number row, or **Backspace** + numpad |
-| `= + - _` | `=` thumb, `-` outer key | Backspace + G / Tab thumb, Enter + G / Tab thumb |
+| `= + - _` | `=` thumb, `-` outer key | `=` on the inner key `4,5`, or Backspace + G; `+` Enter + G; `-` / `_` Backspace / Enter + Tab thumb |
 | `( ) { } [ ]` | Shift + 9 / 0, `[` `]` outer keys | Enter + Esc/Space thumbs, Enter + Q / T, Backspace + Q / T |
 | F1 to F12 | Upper + left hand | **Delete** + left hand |
 | Volume / tracks | Adjust + right hand | **Esc** + right hand |
