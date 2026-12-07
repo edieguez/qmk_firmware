@@ -10,7 +10,7 @@ building. Positions are matrix `[row,col]`, as in `CLAUDE.md`.
 - **Done and committed:** step 3, the Lily58's macOS layout plus the default Sofle
   keymap's keys around it (`1b454adeb5`, home row order `95f3a9a14f`). The home row
   order isn't tested on the board yet.
-- **Done, not yet tested on the board:** steps 4–9.
+- **Done, not yet tested on the board:** steps 4–10.
 - Still to do: see "Pending".
 - The Mac's input source is **U.S. International – PC** (checked 2026-12-06): `` ` `` `~`
   `'` `"` `^` are dead keys.
@@ -105,6 +105,14 @@ One step at a time: implement, compile, flash, test, commit.
    Option+Delete instead of Miryoku's plain Enter, Backspace and Delete: the default
    keymap's Lower keys (backlog item 11), plus word delete forward. Plain Backspace
    repeats from Base (tap, then hold).
+10. **Mac keys for PC ones; smoother mouse** — done, to be tested.
+    - Nav's Insert is the emoji picker (Ctrl+Cmd+Space); Fun's Scroll Lock and Pause
+      are Mission Control and Launchpad; Fun's Menu thumb `4,2` locks the screen
+      (Ctrl+Cmd+Q).
+    - Mouse keys in QMK's Inertia mode (the pointer accelerates on a curve and glides
+      to a stop) instead of Miryoku's settings: delay 150 ms, 16 ms frames, max speed
+      24, 32 frames to full speed, friction 24. Starting points; tune in `config.h`.
+      The wheel keeps no delay.
 
 ## Pending
 
@@ -121,6 +129,20 @@ One step at a time: implement, compile, flash, test, commit.
 8. **One firmware for Mac and Linux** — backlog item 9 in `lessons-from-lily58cat.md`.
 9. ~~Lily58 alignment~~ — dropped 2026-12-06: the Lily58 keeps its order and has no
    Backspace repeat.
+10. **To review later** (suggested 2026-12-06 for the MacBook, not decided):
+    - **Stuck-sleep recovery** (backlog item 15 in `lessons-from-lily58cat.md`): every
+      Mac sleep over 60 s resets the board once and the Mac half-wakes for about 45 s
+      (`USB2_plug` DarkWake), battery drain on a laptop. Reset only when USB is really
+      stuck, judging from the ChibiOS USB driver state. Shared by both keymaps.
+    - **Dead keys while coding**: on U.S. International – PC, `'` and `"` wait for the
+      next letter (`'e'` gives `é'`). Options: keep it; make the outer `'` send `'` +
+      Space like Shift+Esc does for `~`, with á é í ó ú moved to Right Option + vowel;
+      or switch the Mac to plain U.S. (ABC) and get all Spanish characters from Right
+      Option.
+    - **Boot key on Adjust**, double tap to enter the bootloader, so a half can be
+      flashed without the reset button.
+    - **Window tiling**: macOS 15's tiling shortcuts mostly need Globe held as a
+      modifier, which the Globe tap on `9,0` likely can't do. Test on the Mac first.
 
 ## Target layout (proposal)
 

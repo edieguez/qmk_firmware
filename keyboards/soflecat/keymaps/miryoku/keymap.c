@@ -75,6 +75,9 @@ enum custom_keycodes {
 #define OS_BRIU KC_F15 // what macOS treats as brightness keys
 #define OS_BRID KC_F14
 #define OS_SHOT SGUI(KC_4) // area screenshot
+// Mac keys in place of PC ones (Insert, Scroll Lock, Pause, Menu).
+#define MAC_EMOJI LCG(KC_SPC) // character viewer
+#define MAC_LOCK LCG(KC_Q)    // lock screen
 
 // Right Option on X and . held, as in Miryoku (AltGr on Linux).
 #define AG_X RALT_T(KC_X)
@@ -748,7 +751,8 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 
 /*
  * NAV (hold Space). Clipboard on the top row, arrows on H J K L, Caps Word
- * next to them, line start/PgDn/PgUp/line end/Ins below. The right knob
+ * next to them, line start/PgDn/PgUp/line end/Emoji picker below (Insert
+ * in Miryoku; macOS has none). The right knob
  * jumps by word (Option+Left/Right). The right thumbs are the default
  * keymap's old Lower keys, not Miryoku's plain Enter/Backspace/Delete:
  * Shift+Enter (new line without sending), Option+Backspace and
@@ -761,7 +765,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
  * |------+------+------+------+------+------|                    |------+------+------+------+------+------|
  * |      |  Opt | Ctrl |  Cmd | Shift| XXX  |-------.    ,-------| Left | Down |  Up  | Right|CapsWd|      |
  * |------+------+------+------+------+------|       |    |       |------+------+------+------+------+------|
- * |      | XXX  | ROpt | XXX  | XXX  | XXX  |-------|    |-------|LnStrt| PgDn | PgUp |LnEnd |  Ins |      |
+ * |      | XXX  | ROpt | XXX  | XXX  | XXX  |-------|    |-------|LnStrt| PgDn | PgUp |LnEnd | Emoji|      |
  * `-----------------------------------------/       /     \      \-----------------------------------------'
  *            |      |      | XXX  | NAV  | / XXX   /       \S+Ent \  | wBspc| wDel |      |      |
  *            `-----------------------------------'         '------''---------------------------'
@@ -770,7 +774,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
         _______, _______, _______, _______, _______, _______,                       _______, _______, _______, _______, _______, _______,
         _______, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX,                       U_REDO,  U_PSTE,  U_COPY,  U_CUT,   U_UNDO,  _______,
         _______, PNK_MOD, RNG_MOD, MID_MOD, KC_LSFT, XXXXXXX,                       KC_LEFT, KC_DOWN, KC_UP,   KC_RGHT, CW_TOGG, _______,
-        _______, XXXXXXX, KC_ALGR, XXXXXXX, XXXXXXX, XXXXXXX, _______,     _______, OS_HOME, KC_PGDN, KC_PGUP, OS_END,  KC_INS,  _______,
+        _______, XXXXXXX, KC_ALGR, XXXXXXX, XXXXXXX, XXXXXXX, _______,     _______, OS_HOME, KC_PGDN, KC_PGUP, OS_END,  MAC_EMOJI, _______,
                           _______, _______, XXXXXXX, XXXXXXX, XXXXXXX,     S(KC_ENT), A(KC_BSPC), A(KC_DEL), _______, _______
     ),
 
@@ -869,27 +873,28 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     ),
 
 /*
- * FUN (hold Delete). F-keys in the numpad shape, area screenshot/ScrLk/
- * Pause beside them, Menu/Space/Tab on the thumbs. Left knob zooms (Cmd+-
+ * FUN (hold Delete). F-keys in the numpad shape, area screenshot, Mission
+ * Control and Launchpad beside them (Miryoku: PrtSc, ScrLk, Pause), Lock
+ * screen/Space/Tab on the thumbs (Miryoku: Menu). Left knob zooms (Cmd+-
  * and Cmd+=), its click resets the zoom (Cmd+0).
  * ,-----------------------------------------.                    ,-----------------------------------------.
  * |      |      |      |      |      |      |                    |      |      |      |      |      |      |
  * |------+------+------+------+------+------|                    |------+------+------+------+------+------|
  * |      |  F12 |  F7  |  F8  |  F9  | Shot |                    | XXX  | XXX  | XXX  | XXX  | XXX  |      |
  * |------+------+------+------+------+------|                    |------+------+------+------+------+------|
- * |      |  F11 |  F4  |  F5  |  F6  | ScrLk|-------.    ,-------| XXX  | Shift|  Cmd | Ctrl |  Opt |      |
+ * |      |  F11 |  F4  |  F5  |  F6  | MCtrl|-------.    ,-------| XXX  | Shift|  Cmd | Ctrl |  Opt |      |
  * |------+------+------+------+------+------| Zoom0 |    |       |------+------+------+------+------+------|
- * |      |  F10 |  F1  |  F2  |  F3  | Pause|-------|    |-------| XXX  | XXX  | XXX  | ROpt | XXX  |      |
+ * |      |  F10 |  F1  |  F2  |  F3  | LPad |-------|    |-------| XXX  | XXX  | XXX  | ROpt | XXX  |      |
  * `-----------------------------------------/       /     \      \-----------------------------------------'
- *            |      |      | Menu | Space| / Tab   /       \ XXX  \  | XXX  | FUN  |      |      |
+ *            |      |      | Lock | Space| / Tab   /       \ XXX  \  | XXX  | FUN  |      |      |
  *            `-----------------------------------'         '------''---------------------------'
  */
     [_FUN] = LAYOUT(
         _______, _______, _______, _______, _______, _______,                       _______, _______, _______, _______, _______, _______,
         _______, KC_F12,  KC_F7,   KC_F8,   KC_F9,   OS_SHOT,                       XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, _______,
-        _______, KC_F11,  KC_F4,   KC_F5,   KC_F6,   KC_SCRL,                       XXXXXXX, KC_LSFT, MID_MOD, RNG_MOD, PNK_MOD, _______,
-        _______, KC_F10,  KC_F1,   KC_F2,   KC_F3,   KC_PAUS, G(KC_0),     _______, XXXXXXX, XXXXXXX, XXXXXXX, KC_ALGR, XXXXXXX, _______,
-                          _______, _______, KC_APP,  KC_SPC,  KC_TAB,      XXXXXXX, XXXXXXX, XXXXXXX, _______, _______
+        _______, KC_F11,  KC_F4,   KC_F5,   KC_F6,   KC_MCTL,                       XXXXXXX, KC_LSFT, MID_MOD, RNG_MOD, PNK_MOD, _______,
+        _______, KC_F10,  KC_F1,   KC_F2,   KC_F3,   KC_LPAD, G(KC_0),     _______, XXXXXXX, XXXXXXX, XXXXXXX, KC_ALGR, XXXXXXX, _______,
+                          _______, _______, MAC_LOCK, KC_SPC, KC_TAB,      XXXXXXX, XXXXXXX, XXXXXXX, _______, _______
     ),
 
 /*

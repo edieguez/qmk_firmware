@@ -30,9 +30,18 @@
 #define EECONFIG_USER_DATA_SIZE 204
 #define EECONFIG_USER_DATA_VERSION 3
 
-// Miryoku's mouse key speed and acceleration.
-#define MOUSEKEY_DELAY 0
+// Mouse keys in Inertia mode: the pointer speeds up along a curve while a
+// key is held and glides to a stop after, for precise pointing on the
+// MacBook screen (Miryoku's settings jump between a few fixed speeds).
+// Starting points from QMK's docs, for a 60 fps rate; tune to taste:
+// MAX_SPEED about screen width / 60 (1512 px on a 14" MacBook), TIME_TO_MAX
+// about half a second of frames, lower FRICTION glides longer.
+#define MOUSEKEY_INERTIA
+#define MOUSEKEY_DELAY 150
 #define MOUSEKEY_INTERVAL 16
+#define MOUSEKEY_MAX_SPEED 24
+#define MOUSEKEY_TIME_TO_MAX 32
+#define MOUSEKEY_FRICTION 24
+#define MOUSEKEY_MOVE_DELTA 1
+// The wheel doesn't use inertia; no delay before it scrolls, as in Miryoku.
 #define MOUSEKEY_WHEEL_DELAY 0
-#define MOUSEKEY_MAX_SPEED 6
-#define MOUSEKEY_TIME_TO_MAX 64
