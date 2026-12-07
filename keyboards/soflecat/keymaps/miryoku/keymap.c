@@ -90,6 +90,11 @@ enum custom_keycodes {
 // screen), hold Cmd+Shift+5 (capture panel).
 #define SCREENSHOT TD(TD_SHOT)
 
+// Right outer thumb: tap for the macOS Globe key, hold for Adjust. QMK has
+// no keycode for Globe (consumer usage 0x29D), so the tap keycode is a
+// placeholder that process_record_user() replaces; F24 is never sent.
+#define GLB_ADJ LT(_ADJUST, KC_F24)
+
 // Each home row modifier's tapping term is adjustable from Adjust: tap A, S,
 // D or F to pick its modifier (Cmd/Alt/Ctrl/Shift), then turn the left knob (5 ms per
 // detent). G shows all four, B resets them. The terms are kept in the user
@@ -302,7 +307,7 @@ static void macro_record_key(uint16_t keycode, keyrecord_t *record) {
         }
         keycode = QK_MOD_TAP_GET_TAP_KEYCODE(keycode);
     } else if (IS_QK_LAYER_TAP(keycode)) {
-        if (record->tap.count == 0) {
+        if (record->tap.count == 0 || keycode == GLB_ADJ) { // Globe isn't a key
             return;
         }
         keycode = QK_LAYER_TAP_GET_TAP_KEYCODE(keycode);
@@ -496,6 +501,12 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
     }
 
     switch (keycode) {
+        case GLB_ADJ: // tap: Globe; hold: Adjust, left to QMK
+            if (record->tap.count > 0) {
+                host_consumer_send(record->event.pressed ? AC_NEXT_KEYBOARD_LAYOUT_SELECT : 0);
+                return false;
+            }
+            return true;
         case KC_ESC: // Shift+Esc -> ~ (the outer Esc, not the Media thumb)
             if (record->event.pressed) {
                 esc_was_tilde = mods & MOD_MASK_SHIFT;
@@ -674,9 +685,10 @@ uint16_t get_quick_tap_term(uint16_t keycode, keyrecord_t *record) {
 }
 
 // Shift/Cmd only. With it on Alt/Ctrl, bigrams rolled across hands settled
-// as held.
+// as held. Globe/Adjust too: a key pressed and released while it's held is
+// an Adjust key, without waiting for the tapping term.
 bool get_permissive_hold(uint16_t keycode, keyrecord_t *record) {
-    return is_tuned_hrm(keycode);
+    return is_tuned_hrm(keycode) || keycode == GLB_ADJ;
 }
 
 // Shift/Cmd only, so Shift-click and Cmd-click are instant. Ctrl stays out:
@@ -703,7 +715,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
  * Shift+Esc. Spanish as on the Lily58: hold X or . (Right Option) and tap
  * N for ñ, Y for ü, / for ¿, 1 for ¡. The rest is the default Sofle keymap's: macro slots on the
  * outer left thumbs (hold to record, double tap to play), Screenshot and
- * Adjust on the outer right ones, Mute and Play on the knob clicks.
+ * Globe (tap) / Adjust (hold) on the outer right ones, Mute and Play on the knob clicks.
  * ,-----------------------------------------.                    ,-----------------------------------------.
  * | Esc  |   1  |   2  |   3  |   4  |   5  |                    |   6  |   7  |   8  |   9  |   0  |   -  |
  * |------+------+------+------+------+------|                    |------+------+------+------+------+------|
@@ -713,7 +725,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
  * |------+------+------+------+------+------| Mute  |    | Play  |------+------+------+------+------+------|
  * |   [  |   Z  |X/ROpt|   C  |   V  |   B  |-------|    |-------|   N  |   M  |   ,  |./ROpt|   /  |   ]  |
  * `-----------------------------------------/       /     \      \-----------------------------------------'
- *            |Macro1|Macro2|Esc/Md|Spc/Nv| /Tab/Ms  /       \Ent/Sy\  |Bs/Num|Del/Fn| Shot |ADJUST|
+ *            |Macro1|Macro2|Esc/Md|Spc/Nv| /Tab/Ms  /       \Ent/Sy\  |Bs/Num|Del/Fn| Shot |Glb/Ad|
  *            `-----------------------------------'         '------''---------------------------'
  */
     [_BASE] = LAYOUT(
@@ -721,7 +733,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
         KC_TAB,      KC_Q,    KC_W,    KC_E,    KC_R,    KC_T,                          KC_Y,    KC_U,    KC_I,    KC_O,    KC_P,    KC_BSLS,
         TD(TD_CAPS), HM_A,    HM_S,    HM_D,    HM_F,    KC_G,                          KC_H,    HM_J,    HM_K,    HM_L,    HM_SCLN, KC_QUOT,
         KC_LBRC,     KC_Z,    AG_X,    KC_C,    KC_V,    KC_B,    KC_MUTE,     KC_MPLY, KC_N,    KC_M,    KC_COMM, AG_DOT,  KC_SLSH, KC_RBRC,
-                              MACRO_1, MACRO_2, MED_ESC, NAV_SPC, MOU_TAB,     SYM_ENT, NUM_BSPC, FUN_DEL, SCREENSHOT, MO(_ADJUST)
+                              MACRO_1, MACRO_2, MED_ESC, NAV_SPC, MOU_TAB,     SYM_ENT, NUM_BSPC, FUN_DEL, SCREENSHOT, GLB_ADJ
     ),
 
 /*
@@ -734,7 +746,8 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 
 /*
  * NAV (hold Space). Clipboard on the top row, arrows on H J K L, Caps Word
- * next to them, line start/PgDn/PgUp/line end/Ins below.
+ * next to them, line start/PgDn/PgUp/line end/Ins below. The right knob
+ * jumps by word (Option+Left/Right).
  * ,-----------------------------------------.                    ,-----------------------------------------.
  * |      |      |      |      |      |      |                    |      |      |      |      |      |      |
  * |------+------+------+------+------+------|                    |------+------+------+------+------+------|
@@ -757,7 +770,8 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 
 /*
  * MOUSE (hold Tab). Miryoku's vi version: pointer on H J K L, wheel below
- * it, buttons on the thumbs, clipboard on the top row. Not on the Lily58
+ * it, buttons on the thumbs, clipboard on the top row. The right knob
+ * scrolls, clockwise down. Not on the Lily58
  * (no flash for mouse keys there).
  * ,-----------------------------------------.                    ,-----------------------------------------.
  * |      |      |      |      |      |      |                    |      |      |      |      |      |      |
@@ -850,14 +864,15 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 
 /*
  * FUN (hold Delete). F-keys in the numpad shape, area screenshot/ScrLk/
- * Pause beside them, Menu/Space/Tab on the thumbs.
+ * Pause beside them, Menu/Space/Tab on the thumbs. Left knob zooms (Cmd+-
+ * and Cmd+=), its click resets the zoom (Cmd+0).
  * ,-----------------------------------------.                    ,-----------------------------------------.
  * |      |      |      |      |      |      |                    |      |      |      |      |      |      |
  * |------+------+------+------+------+------|                    |------+------+------+------+------+------|
  * |      |  F12 |  F7  |  F8  |  F9  | Shot |                    | XXX  | XXX  | XXX  | XXX  | XXX  |      |
  * |------+------+------+------+------+------|                    |------+------+------+------+------+------|
  * |      |  F11 |  F4  |  F5  |  F6  | ScrLk|-------.    ,-------| XXX  | Shift| Ctrl |  Opt |  Cmd |      |
- * |------+------+------+------+------+------|       |    |       |------+------+------+------+------+------|
+ * |------+------+------+------+------+------| Zoom0 |    |       |------+------+------+------+------+------|
  * |      |  F10 |  F1  |  F2  |  F3  | Pause|-------|    |-------| XXX  | XXX  | XXX  | ROpt | XXX  |      |
  * `-----------------------------------------/       /     \      \-----------------------------------------'
  *            |      |      | Menu | Space| / Tab   /       \ XXX  \  | XXX  | FUN  |      |      |
@@ -867,13 +882,14 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
         _______, _______, _______, _______, _______, _______,                       _______, _______, _______, _______, _______, _______,
         _______, KC_F12,  KC_F7,   KC_F8,   KC_F9,   OS_SHOT,                       XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, _______,
         _______, KC_F11,  KC_F4,   KC_F5,   KC_F6,   KC_SCRL,                       XXXXXXX, KC_LSFT, MID_MOD, KC_LALT, PNK_MOD, _______,
-        _______, KC_F10,  KC_F1,   KC_F2,   KC_F3,   KC_PAUS, _______,     _______, XXXXXXX, XXXXXXX, XXXXXXX, KC_ALGR, XXXXXXX, _______,
+        _______, KC_F10,  KC_F1,   KC_F2,   KC_F3,   KC_PAUS, G(KC_0),     _______, XXXXXXX, XXXXXXX, XXXXXXX, KC_ALGR, XXXXXXX, _______,
                           _______, _______, KC_APP,  KC_SPC,  KC_TAB,      XXXXXXX, XXXXXXX, XXXXXXX, _______, _______
     ),
 
 /*
- * ADJUST (hold the right outer thumb), as in the default Sofle keymap. RGB
- * controls on the number row, Mission Control and Dictation on W/R. Home
+ * ADJUST (hold the right outer thumb; a tap is Globe), as in the default
+ * Sofle keymap. RGB controls on the number row, Mission Control and
+ * Dictation on W/R. Home
  * row mod tapping terms: tap A, S, D or F to pick Cmd/Alt/Ctrl/Shift, then
  * turn the left knob (5 ms a detent); G shows all four, B resets them; the
  * values are kept in EEPROM. Left knob click: Do Not Disturb. Right knob:
@@ -904,15 +920,18 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 #if defined(ENCODER_MAP_ENABLE)
 const uint16_t PROGMEM encoder_map[][NUM_ENCODERS][NUM_DIRECTIONS] = {
     // Base, as in the default Sofle keymap: screen brightness (macOS maps
-    // F14/F15 to it) and volume. Adjust: the left knob steps the selected
-    // home row mod's tapping term, the right one changes track.
+    // F14/F15 to it) and volume. On a layer the knob opposite the holding
+    // thumb does the layer's job: Nav jumps by word, Mouse scrolls
+    // (clockwise down), Fun zooms. Adjust: the left knob steps the selected
+    // home row mod's tapping term, the right one changes track. Anything
+    // else falls through to Base.
     [_BASE]   = { ENCODER_CCW_CW(OS_BRID, OS_BRIU),       ENCODER_CCW_CW(KC_VOLD, KC_VOLU) },
-    [_NAV]    = { ENCODER_CCW_CW(KC_TRNS, KC_TRNS),       ENCODER_CCW_CW(KC_TRNS, KC_TRNS) },
-    [_MOUSE]  = { ENCODER_CCW_CW(KC_TRNS, KC_TRNS),       ENCODER_CCW_CW(KC_TRNS, KC_TRNS) },
+    [_NAV]    = { ENCODER_CCW_CW(KC_TRNS, KC_TRNS),       ENCODER_CCW_CW(A(KC_LEFT), A(KC_RGHT)) },
+    [_MOUSE]  = { ENCODER_CCW_CW(KC_TRNS, KC_TRNS),       ENCODER_CCW_CW(MS_WHLU, MS_WHLD) },
     [_NUM]    = { ENCODER_CCW_CW(KC_TRNS, KC_TRNS),       ENCODER_CCW_CW(KC_TRNS, KC_TRNS) },
     [_MEDIA]  = { ENCODER_CCW_CW(KC_TRNS, KC_TRNS),       ENCODER_CCW_CW(KC_TRNS, KC_TRNS) },
     [_SYM]    = { ENCODER_CCW_CW(KC_TRNS, KC_TRNS),       ENCODER_CCW_CW(KC_TRNS, KC_TRNS) },
-    [_FUN]    = { ENCODER_CCW_CW(KC_TRNS, KC_TRNS),       ENCODER_CCW_CW(KC_TRNS, KC_TRNS) },
+    [_FUN]    = { ENCODER_CCW_CW(G(KC_MINS), G(KC_EQL)),  ENCODER_CCW_CW(KC_TRNS, KC_TRNS) },
     [_ADJUST] = { ENCODER_CCW_CW(HRM_KNOB_DN, HRM_KNOB_UP), ENCODER_CCW_CW(KC_MPRV, KC_MNXT) },
 };
 #endif

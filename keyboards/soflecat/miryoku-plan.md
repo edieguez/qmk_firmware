@@ -6,10 +6,12 @@ building. Positions are matrix `[row,col]`, as in `CLAUDE.md`.
 
 ## Where it stands
 
-- **Done and tested:** steps 1 and 2 (plain Miryoku, committed as `e1faef303d`).
-- **Done, not yet flashed:** step 3, the Lily58's macOS layout plus the default Sofle
-  keymap's keys around it.
-- Everything after step 3 is a proposal. Decide each customization before building it.
+- **Done and tested:** steps 1 and 2 (plain Miryoku, `e1faef303d`).
+- **Done and committed:** step 3, the Lily58's macOS layout plus the default Sofle
+  keymap's keys around it (`1b454adeb5`, home row order `95f3a9a14f`). The home row
+  order isn't tested on the board yet.
+- **Done, not yet flashed:** step 4, knob actions per layer.
+- Still to do: see "Pending".
 - The Mac's input source is **U.S. International – PC** (checked 2026-12-06): `` ` `` `~`
   `'` `"` `^` are dead keys.
 
@@ -24,7 +26,7 @@ One step at a time: implement, compile, flash, test, commit.
    `oled_render_layer_user()` hook so a keymap can draw its own layer indicator, and
    the indicator now counts the default layer (`layer_state | default_layer_state`);
    neither changes the default keymap's behaviour.
-2. **Plain Miryoku** — done, to be tested.
+2. **Plain Miryoku** — done, tested.
    - `qmk compile -kb soflecat -km miryoku`, flash `soflecat_miryoku.uf2` on both halves.
    - Miryoku QMK (`manna-harbour/miryoku_qmk`, branch `miryoku`, `a014046`) with
      `MIRYOKU_ALPHAS=QWERTY`, `MIRYOKU_TAP=QWERTY`, `MIRYOKU_CLIPBOARD=MAC`; everything
@@ -42,7 +44,7 @@ One step at a time: implement, compile, flash, test, commit.
      mods, Caps/Word, keylog, RGB messages), bongocat, RGB effects, sleep, stuck-suspend
      recovery. The knobs fall back to QMK's default, volume on both.
    - Not in this keymap: everything listed under "Features to bring over".
-3. **The Lily58's macOS layout** — done, to be tested.
+3. **The Lily58's macOS layout** — done.
    - The 3x5 blocks, the inner thumbs and the layers Nav, Num, Media, Sym and Fun are
      lily58cat's `macos` keymap: traditional QWERTY, home row mods (changed later, see below),
      Right Option on X and `.`, Miryoku's vi layers, plain Tab on `4,4` (no Mouse), no
@@ -73,7 +75,33 @@ One step at a time: implement, compile, flash, test, commit.
      same EEPROM block, so both keymaps share the saved terms and macros.
    - Not on BASE any more: Globe (the Lily58 has it on `9,1`, the Sofle's Screenshot
      is there) and the Lily58's `=` on the inner key (Mute here; `=` is on Num).
-4. **Customizations**, picked one at a time from the lists below.
+4. **Knob actions per layer** — done, to be tested. The knob opposite the thumb holding
+   the layer: Nav's right knob jumps by word (Option+Left/Right), Mouse's right knob
+   scrolls (clockwise down), Fun's left knob zooms (Cmd+- / Cmd+=) and its click
+   resets the zoom (Cmd+0). Base and Adjust as before; the other layers fall through
+   to Base (brightness, volume).
+5. **Customizations**, picked one at a time from "Pending".
+6. **Globe on `9,0`** — done, to be tested. Tap for Globe, hold for Adjust
+   (`GLB_ADJ`, `LT(_ADJUST, KC_F24)`; the tap is replaced by the Globe consumer usage,
+   F24 is never sent, macros skip it). Permissive Hold on it, so an Adjust key pressed
+   and released while it's held counts without waiting the tapping term.
+
+## Pending
+
+1. ~~Globe key~~ — done (step 6): tap `9,0`.
+2. ~~Outer thumbs~~ — decided 2026-12-06: they stay as they are (macros `4,0`/`4,1`,
+   Screenshot `9,1`, Globe/Adjust `9,0`). Option A below is dropped.
+3. ~~Adjust folded into Media and Fun~~ — dropped 2026-12-06: Adjust stays its own layer,
+   held on `9,0`. The Media extras and the Media/Fun knob proposals below don't apply.
+4. **Layer lights** — the default keymap's overlay (only the keys that do something on
+   the held layer lit) isn't in this keymap.
+5. **Miryoku logo on Base** on the master OLED, as on the Lily58; Base still shows the
+   Sofle icon.
+6. **Shift+Enter and Option+Backspace on Nav's thumbs** — optional, the old Lower keys.
+7. **Make Miryoku the only Sofle keymap**: drop `keymaps/default`, rewrite
+   `cheatsheet.md` for this layout.
+8. **One firmware for Mac and Linux** — backlog item 9 in `lessons-from-lily58cat.md`.
+9. **Lily58** (optional): Miryoku's home row order and the Backspace repeat, to match.
 
 ## Target layout (proposal)
 
@@ -127,7 +155,7 @@ thumbs and ñ ü ¿ ¡ (item 7 below), Upper's to Fun, Adjust's to Media and Fun
 | Base | Screen brightness (F14/F15) | Volume |
 | Nav | — | Word jump |
 | Mouse | — | Scroll |
-| Media | — | Selected tapping term |
+| Media | — | Selected tapping term (only if Adjust is folded in, pending 3) |
 | Fun | Zoom | — |
 
 ## Features to bring over
@@ -152,23 +180,10 @@ Features of the default keymap (and the Lily58) that plain Miryoku lacks:
 | 14 | Lower's one-handed Shift+Enter and Option+Backspace | Optional, on Nav's thumbs |
 | 15 | Number row, outer columns, extra thumbs | Outside Miryoku's 36 keys |
 
-Plain Miryoku things to reconsider when customizing:
-
-- **Auto Shift** is on (numbers and symbols, not letters). Auto Shift was set aside for
-  the default keymap (`qmk-ideas-survey.md`).
-- **`QUICK_TAP_TERM 0`** applies to every key, home row mods too. The Lily limits it to
-  the layer thumbs.
-- **No per-key tap-hold tuning**: the home row mods are plain 200 ms mod-taps, without
-  Chordal Hold or Permissive Hold.
-- **Button layer** on Z and `/` held: more tap-holds on letters.
-- **Extra** is QWERTY, the same as Base; **Tap** has no way back but unplugging.
-- **Out Auto** on Media does nothing on a wired board.
-
 ## Open questions
 
-1. Outer thumbs: option A or B?
-2. The Mac's input source: U.S. (ABC) or U.S. International – PC? It decides how Sym's
-   `` ` `` `~` `^` and the `~`/`` ` `` overrides behave.
-3. Keep or drop Miryoku's Button layer, layer locks and Boot key?
-4. Keep Shift+Enter and Option+Backspace on Nav's thumbs?
-5. Which branch the work goes on (see the hand-off notes in the repository's `CLAUDE.md`).
+1. Shift+Enter and Option+Backspace on Nav's thumbs? (Pending 6.)
+
+Answered: the Mac's input source is U.S. International – PC; Miryoku's Button, Extra
+and Tap layers, layer locks and Boot key are dropped (Auto Shift too); the work goes on
+the `miryoku` branch.
