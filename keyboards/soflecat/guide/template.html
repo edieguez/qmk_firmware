@@ -183,6 +183,38 @@
   </div>
 </section>
 
+<section id="differences">
+  <h2>Differences from pure Miryoku</h2>
+  <p class="muted">Kept from Miryoku: the six layer thumbs, the Nav, Mouse, Media, Num, Sym and Fun layers (vi version), the macOS clipboard keys, Right Option on X and <kbd>.</kbd>, plain modifiers and dead keys under the hand holding a layer, Caps Word on Nav.</p>
+  <table>
+    <tr><th>Area</th><th>Pure Miryoku</th><th>This layout</th></tr>
+    <tr><td>Base letters</td><td>QWERTY with <kbd>'</kbd> on the right home row</td><td>Traditional QWERTY: <kbd>;</kbd> on the home row, <kbd>'</kbd> on the outer column</td></tr>
+    <tr><td>Home row mods</td><td>Cmd, Option, Ctrl, Shift from the pinky; left-side modifiers on both hands</td><td>Option, Ctrl, Cmd, Shift from the pinky; the right hand sends right Shift, Cmd and Ctrl, <kbd>;</kbd> sends Left Option</td></tr>
+    <tr><td>Nav, Mouse, Media</td><td>Default version: arrows on J K L <kbd>'</kbd></td><td>Vi version: arrows on H J K L</td></tr>
+    <tr><td>Tap-hold timing</td><td>Plain 200 ms on every key</td><td>Same-hand rolls stay letters; Shift and Cmd tuned for fast chords and instant clicks; tapping terms per modifier, adjustable from the keyboard and saved (Cmd and Shift 350 ms)</td></tr>
+    <tr><td>Tap then hold</td><td>Never repeats, on any key</td><td>Never repeats on the layer thumbs only; Backspace repeats, and so does every other key</td></tr>
+    <tr><td>Keys outside Miryoku's 36</td><td>Unused</td><td>Number row; outer columns (Esc, Tab, Caps, <kbd>[ ] \ ' -</kbd>); Mute/Play knob clicks; macro slots; Screenshot; Globe tap / Adjust hold</td></tr>
+    <tr><td>Layers</td><td>Base, Extra, Tap, Button, Nav, Mouse, Media, Num, Sym, Fun</td><td>No Extra, Tap or Button layers (Z and <kbd>/</kbd> are plain keys); an added Adjust layer</td></tr>
+    <tr><td>Miryoku extras</td><td>Layer locks, Boot key (double tap), Auto Shift, Shift+Caps Word = Caps Lock, Out Auto</td><td>All dropped; Caps Lock is a double tap on the Caps key</td></tr>
+    <tr><td>Nav</td><td>Enter, Backspace, Delete on the right thumbs; Home, End; Insert</td><td>Shift+Enter, Option+Backspace, Option+Delete; line start/end (⌘←/⌘→); Emoji picker</td></tr>
+    <tr><td>Fun</td><td>PrtSc, ScrLk, Pause; Menu thumb</td><td>Area screenshot, Mission Control, Launchpad; Lock screen thumb</td></tr>
+    <tr><td>Media</td><td>Out Auto on the bottom row</td><td>Screen brightness up/down on <kbd>;</kbd> and <kbd>/</kbd></td></tr>
+    <tr><td>Spanish</td><td>Right Option only (on a Mac, Option+N waits for a letter, Option+Y is ¥)</td><td>Right Option + N, Y, <kbd>/</kbd> send the macOS sequences for ñ, ü, ¿; Right Option + 1 is ¡</td></tr>
+    <tr><td>Dead-key symbols</td><td>—</td><td>Shift+Esc gives <kbd>~</kbd>, Option+<kbd>'</kbd> gives <kbd>`</kbd>, each followed by a Space</td></tr>
+    <tr><td>Mouse</td><td>Fixed-step speeds</td><td>Smooth acceleration and glide (Inertia mode)</td></tr>
+    <tr><td>Board extras</td><td>—</td><td>Per-layer knobs, layer lights, Miryoku status screen, macro recording, screenshot tap dance</td></tr>
+  </table>
+</section>
+
+<section id="duplicates">
+  <h2>Duplicated keys <span class="muted" style="font-size:14px;font-weight:400">— to review</span></h2>
+  <p class="muted">Click a location to see it on the board. Some duplicates are deliberate (Miryoku puts numbers and brackets on Num on purpose; the knobs are for long, smooth changes), others may free a key.</p>
+  <h3>Same key in more than one place</h3>
+  <table id="exacttable"></table>
+  <h3>Same action, different keys</h3>
+  <table id="functable"></table>
+</section>
+
 <section>
   <h2>Build and flash</h2>
   <p>From the repository root: <code>qmk compile -kb soflecat -km miryoku</code>. On each half, double-tap reset (it mounts as <code>RPI-RP2</code>), then <code>cp soflecat_miryoku.uf2 /Volumes/RPI-RP2/</code>. To go back to the previous layout, flash <code>soflecat_default.uf2</code> the same way; both keymaps share the saved tapping terms and macros.</p>
@@ -345,6 +377,18 @@ function tables() {
     }).join('');
 }
 
+
+function loc(w) {
+  const [l, i] = w;
+  return `<a href="#keymap" class="loc" data-l="${l}" data-i="${i}"><span class="swatch" style="background:${LAYERS[l].color}"></span>${LAYERS[l].name} [${DATA.positions[i].m.join(',')}]</a>`;
+}
+function dupTables() {
+  $('#exacttable').innerHTML = '<tr><th>Key</th><th>Where</th></tr>' +
+    DATA.exact.map(d => `<tr><td><b>${esc(d.what)}</b></td><td>${d.where.map(loc).join(' · ')}</td></tr>`).join('');
+  $('#functable').innerHTML = '<tr><th>Action</th><th>Ways</th></tr>' +
+    DATA.functional.map(f => `<tr><td><b>${esc(f.what)}</b></td><td>${f.ways.map(w => w.text ? esc(w.text) : loc(w.where) + (w.note ? ` <span class="muted">${esc(w.note)}</span>` : '')).join('<br>')}</td></tr>`).join('');
+  document.querySelectorAll('a.loc').forEach(a => a.onclick = () => { show(a.dataset.l); selected = +a.dataset.i; render(); detail(selected); });
+}
 // Spanish demo
 function spanish() {
   const combos = [['X + N', 'ñ'], ['X + Shift + N', 'Ñ'], ['X + Y', 'ü'], ['X + /', '¿'], ['. + 1', '¡'], ["' then a", 'á'], ["' then e", 'é']];
@@ -410,7 +454,7 @@ document.addEventListener('keydown', e => {
 $('#search').addEventListener('input', render);
 $('#showHold').addEventListener('change', render);
 
-buildTabs(); tables(); spanish(); oledButtons();
+buildTabs(); tables(); dupTables(); spanish(); oledButtons();
 const start = location.hash.slice(1);
 if (LAYERS[start]) current = start;
 render();

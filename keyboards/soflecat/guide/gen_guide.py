@@ -129,10 +129,63 @@ for name, body in blocks:
         assert t in M, t
     layers.append(dict(id=name.strip('_').lower(), keys=toks))
 
+# Duplicated keys, for review. Exact: the same keycode in more than one
+# place (a layer thumb or home row mod counts as its tap key). Plain
+# modifiers on the layers are left out: Miryoku repeats them on purpose.
+TAP_OF = {'MED_ESC': 'KC_ESC', 'NAV_SPC': 'KC_SPC', 'MOU_TAB': 'KC_TAB', 'SYM_ENT': 'KC_ENT', 'NUM_BSPC': 'KC_BSPC',
+          'FUN_DEL': 'KC_DEL', 'AG_X': 'KC_X', 'AG_DOT': 'KC_DOT', **{t: 'KC_' + v[0].replace(';', 'SCLN') for t, v in hrm.items()}}
+SKIP = {'XXXXXXX', '_______', 'PNK_MOD', 'RNG_MOD', 'MID_MOD', 'KC_LSFT', 'KC_ALGR'}
+LABEL = {'KC_ENT': 'Enter', 'KC_BSPC': 'Backspace', 'KC_DEL': 'Delete'}
+POS = ['%d,%d' % tuple(p['matrix']) for p in layout]
+places = {}
+for l in layers:
+    for i, t in enumerate(l['keys']):
+        if t in SKIP:
+            continue
+        places.setdefault(TAP_OF.get(t, t), []).append([l['id'], i])
+exact = []
+for t, where in places.items():
+    if len(where) > 1:
+        lab = LABEL.get(t) or (M[t]['tap'] if t in M else t)
+        exact.append(dict(what=lab, desc=M[t]['desc'] if t in M else '', where=where))
+order_ids = [l['id'] for l in layers]
+# The ten digits read better as one row: the number row and Num's pad.
+digits = [d for d in exact if d['what'] in '0123456789' and len(d['what']) == 1]
+if digits:
+    exact = [d for d in exact if d not in digits]
+    one = next(d for d in digits if d['what'] == '1')
+    exact.append(dict(what='0–9', desc='Digits: the Base number row and the Num layer pad.', where=one['where']))
+exact.sort(key=lambda d: (order_ids.index(d['where'][-1][0]), d['what']))
+
+def at(layer, p):
+    return [layer, POS.index(p)]
+
+# Functional: the same action reached through different keys.
+functional = [
+    dict(what='Caps Word', ways=[(at('base', '2,0'), 'tap'), (at('nav', '7,1'), '')]),
+    dict(what='Area screenshot (⇧⌘4)', ways=[(at('base', '9,1'), 'tap'), (at('fun', '1,5'), '')]),
+    dict(what='Volume', ways=[('Right knob on Base', None), (at('media', '7,4'), 'Vol−'), (at('media', '7,3'), 'Vol+')]),
+    dict(what='Screen brightness', ways=[('Left knob on Base', None), (at('media', '7,1'), 'Bright+'), (at('media', '8,1'), 'Bright−')]),
+    dict(what='Previous / next track', ways=[('Right knob on Adjust', None), (at('media', '7,5'), '⏮'), (at('media', '7,2'), '⏭')]),
+    dict(what='Word jump (⌥←/⌥→)', ways=[('Right knob on Nav', None), (at('nav', '2,1'), 'Option + arrows')]),
+    dict(what='Line start / end (⌘←/⌘→)', ways=[(at('nav', '8,5'), 'Line ⇤'), (at('nav', '8,2'), 'Line ⇥'), (at('nav', '2,3'), 'Cmd + arrows')]),
+    dict(what='Shift+Enter', ways=[(at('nav', '9,4'), ''), (at('base', '2,4'), 'hold F (or J) + Enter')]),
+    dict(what='Option+Backspace / Option+Delete', ways=[(at('nav', '9,3'), ''), (at('nav', '9,2'), ''), (at('base', '2,1'), 'hold A + Backspace / Delete')]),
+    dict(what='~ (tilde)', ways=[(at('base', '0,0'), 'Shift+Esc'), (at('sym', '3,1'), ''), (at('num', '3,1'), 'Shift + `')]),
+    dict(what='` (backtick)', ways=[(at('base', '7,0'), "Option+'"), (at('num', '3,1'), '')]),
+    dict(what='_ (underscore)', ways=[(at('sym', '4,4'), ''), (at('base', '5,0'), 'Shift + -')]),
+    dict(what='Shifted symbols ! @ # $ % ^ & * ( ) { } : + |', ways=[(at('sym', '1,1'), 'the Sym layer'), (at('base', '0,1'), 'Shift + number row and punctuation')]),
+    dict(what='Clipboard (undo, cut, copy, paste, redo)', ways=[(at('nav', '6,3'), 'Nav top row'), (at('mouse', '6,3'), 'Mouse top row'), (at('base', '2,3'), 'hold D (or K) + Z X C V')]),
+]
+for f in functional:
+    f['ways'] = [dict(where=w, note=n) if isinstance(w, list) else dict(text=w) for w, n in f['ways']]
+
 data = dict(
     positions=[dict(m=p['matrix'], x=p['x'], y=p['y'], h=p.get('h', 1)) for p in layout],
     keys=M,
     layers=layers,
+    exact=exact,
+    functional=functional,
 )
 html = open('keyboards/soflecat/guide/template.html').read().replace('/*DATA*/null', json.dumps(data, ensure_ascii=False))
 open('keyboards/soflecat/miryoku-guide.html', 'w').write(html)
