@@ -6,9 +6,12 @@ building. Positions are matrix `[row,col]`, as in `CLAUDE.md`.
 
 ## Where it stands
 
-- **Done, not yet flashed:** step 1 and step 2 below. `keymaps/miryoku` is plain Miryoku,
-  checked byte for byte against Miryoku's own source.
-- Everything after step 2 is a proposal. Decide each customization before building it.
+- **Done and tested:** steps 1 and 2 (plain Miryoku, committed as `e1faef303d`).
+- **Done, not yet flashed:** step 3, the Lily58's macOS layout plus the default Sofle
+  keymap's keys around it.
+- Everything after step 3 is a proposal. Decide each customization before building it.
+- The Mac's input source is **U.S. International – PC** (checked 2026-12-06): `` ` `` `~`
+  `'` `"` `^` are dead keys.
 
 ## Steps
 
@@ -39,7 +42,35 @@ One step at a time: implement, compile, flash, test, commit.
      mods, Caps/Word, keylog, RGB messages), bongocat, RGB effects, sleep, stuck-suspend
      recovery. The knobs fall back to QMK's default, volume on both.
    - Not in this keymap: everything listed under "Features to bring over".
-3. **Customizations**, picked one at a time from the lists below.
+3. **The Lily58's macOS layout** — done, to be tested.
+   - The 3x5 blocks, the inner thumbs and the layers Nav, Num, Media, Sym and Fun are
+     lily58cat's `macos` keymap: traditional QWERTY, Ctrl Opt Cmd Shift from the pinky,
+     Right Option on X and `.`, Miryoku's vi layers, plain Tab on `4,4` (no Mouse), no
+     Button, Extra or Tap layers, no layer locks, no Boot key. Checked against the
+     compiled Lily58 `macos` keymap position by position: identical except Media's RGB
+     keys (`UG_*` there, `RM_*` here for RGB Matrix).
+   - The keys Miryoku leaves blank on BASE get the default Sofle keymap's: number row,
+     outer columns (Caps dance, `[`, `]`, `\`, `'`, `-`), Mute/Play on the knob clicks,
+     macro slots on `4,0`/`4,1`, Screenshot dance on `9,1`, Adjust on `9,0`. The
+     Adjust layer is the default keymap's (RGB, Mission Control, Dictation, DND,
+     tapping-term tuning). The knobs do what they do there on Base and Adjust.
+   - From the Lily58 too: Shift+Esc → `~` and Option+' → `` ` `` followed by a Space
+     (dead keys), the Caps dance, the tap-hold tuning with `QUICK_TAP_TERM 0` on the
+     layer thumbs only.
+   - Spanish as on the Lily58: hold Right Option (X or `.`) + N, Y, `/`, 1 for ñ ü ¿ ¡.
+     The Mac layout's Option keys are Mac-style (Option+N dead, Option+Y ¥, Option+/ ÷),
+     so the keymap sends `~`+n, `"`+u and Option+Shift+/; Option+1 is ¡ natively.
+   - Mouse layer added on the Tab thumb `4,4` (`MOU_TAB`): Miryoku's vi Mouse layer with the
+     Lily58's dead left-hand keys, and Miryoku's mouse-key speed settings. Not on the Lily58.
+   - Backspace thumb: tap, then hold to auto-repeat, as in the earlier layouts (the
+     other layer thumbs keep Miryoku's `QUICK_TAP_TERM 0`).
+   - Key repeat on letters needs macOS's accent popup off:
+     `defaults write -g ApplePressAndHoldEnabled -bool false`.
+   - From the default keymap: the tapping terms are per modifier and runtime, in the
+     same EEPROM block, so both keymaps share the saved terms and macros.
+   - Not on BASE any more: Globe (the Lily58 has it on `9,1`, the Sofle's Screenshot
+     is there) and the Lily58's `=` on the inner key (Mute here; `=` is on Num).
+4. **Customizations**, picked one at a time from the lists below.
 
 ## Target layout (proposal)
 
