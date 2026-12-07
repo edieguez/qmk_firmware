@@ -749,7 +749,11 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 /*
  * NAV (hold Space). Clipboard on the top row, arrows on H J K L, Caps Word
  * next to them, line start/PgDn/PgUp/line end/Ins below. The right knob
- * jumps by word (Option+Left/Right).
+ * jumps by word (Option+Left/Right). The right thumbs are the default
+ * keymap's old Lower keys, not Miryoku's plain Enter/Backspace/Delete:
+ * Shift+Enter (new line without sending), Option+Backspace and
+ * Option+Delete (delete the word before or after the cursor). Plain
+ * Backspace repeats from Base (tap, then hold).
  * ,-----------------------------------------.                    ,-----------------------------------------.
  * |      |      |      |      |      |      |                    |      |      |      |      |      |      |
  * |------+------+------+------+------+------|                    |------+------+------+------+------+------|
@@ -759,7 +763,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
  * |------+------+------+------+------+------|       |    |       |------+------+------+------+------+------|
  * |      | XXX  | ROpt | XXX  | XXX  | XXX  |-------|    |-------|LnStrt| PgDn | PgUp |LnEnd |  Ins |      |
  * `-----------------------------------------/       /     \      \-----------------------------------------'
- *            |      |      | XXX  | NAV  | / XXX   /       \ Enter\  | Bspc | Del  |      |      |
+ *            |      |      | XXX  | NAV  | / XXX   /       \S+Ent \  | wBspc| wDel |      |      |
  *            `-----------------------------------'         '------''---------------------------'
  */
     [_NAV] = LAYOUT(
@@ -767,7 +771,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
         _______, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX,                       U_REDO,  U_PSTE,  U_COPY,  U_CUT,   U_UNDO,  _______,
         _______, PNK_MOD, RNG_MOD, MID_MOD, KC_LSFT, XXXXXXX,                       KC_LEFT, KC_DOWN, KC_UP,   KC_RGHT, CW_TOGG, _______,
         _______, XXXXXXX, KC_ALGR, XXXXXXX, XXXXXXX, XXXXXXX, _______,     _______, OS_HOME, KC_PGDN, KC_PGUP, OS_END,  KC_INS,  _______,
-                          _______, _______, XXXXXXX, XXXXXXX, XXXXXXX,     KC_ENT,  KC_BSPC, KC_DEL,  _______, _______
+                          _______, _______, XXXXXXX, XXXXXXX, XXXXXXX,     S(KC_ENT), A(KC_BSPC), A(KC_DEL), _______, _______
     ),
 
 /*

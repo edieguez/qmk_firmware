@@ -10,7 +10,7 @@ building. Positions are matrix `[row,col]`, as in `CLAUDE.md`.
 - **Done and committed:** step 3, the Lily58's macOS layout plus the default Sofle
   keymap's keys around it (`1b454adeb5`, home row order `95f3a9a14f`). The home row
   order isn't tested on the board yet.
-- **Done, not yet tested on the board:** steps 4–8.
+- **Done, not yet tested on the board:** steps 4–9.
 - Still to do: see "Pending".
 - The Mac's input source is **U.S. International – PC** (checked 2026-12-06): `` ` `` `~`
   `'` `"` `^` are dead keys.
@@ -101,6 +101,10 @@ One step at a time: implement, compile, flash, test, commit.
    back on F J D K, Adjust's selectors on A S D F are Alt/Ctrl/Cmd/Shift again, and the
    layers' plain mods follow. `;` sends Left Option, so Right Option stays the Spanish
    key on X and `.` only.
+9. **Nav's right thumbs** — done, to be tested. Shift+Enter, Option+Backspace and
+   Option+Delete instead of Miryoku's plain Enter, Backspace and Delete: the default
+   keymap's Lower keys (backlog item 11), plus word delete forward. Plain Backspace
+   repeats from Base (tap, then hold).
 
 ## Pending
 
@@ -111,11 +115,12 @@ One step at a time: implement, compile, flash, test, commit.
    held on `9,0`. The Media extras and the Media/Fun knob proposals below don't apply.
 4. ~~Layer lights~~ — done (step 7).
 5. ~~Miryoku logo on Base~~ — done (step 7).
-6. **Shift+Enter and Option+Backspace on Nav's thumbs** — optional, the old Lower keys.
+6. ~~Shift+Enter and Option+Backspace on Nav's thumbs~~ — done (step 9).
 7. **Make Miryoku the only Sofle keymap**: drop `keymaps/default`, rewrite
    `cheatsheet.md` for this layout.
 8. **One firmware for Mac and Linux** — backlog item 9 in `lessons-from-lily58cat.md`.
-9. **Lily58** (optional): Miryoku's home row order and the Backspace repeat, to match.
+9. ~~Lily58 alignment~~ — dropped 2026-12-06: the Lily58 keeps its order and has no
+   Backspace repeat.
 
 ## Target layout (proposal)
 
@@ -149,7 +154,7 @@ features.
 
 | Layer (thumb) | Keys | Sofle extras |
 | --- | --- | --- |
-| Nav (`4,3`) | Miryoku vi: clipboard, arrows on H J K L, Caps Word, line start, PgDn, PgUp, line end, Ins | Right knob jumps by word |
+| Nav (`4,3`) | Miryoku vi: clipboard, arrows on H J K L, Caps Word, line start, PgDn, PgUp, line end, Ins | Right knob jumps by word; Shift+Enter, Option+Backspace, Option+Delete on the right thumbs |
 | Mouse (`4,4`) | Miryoku vi: clipboard, pointer, wheel, buttons | Right knob scrolls |
 | Media (`4,2`) | RGB, Prev/Vol/Next, Stop/Play/Mute, screen brightness on `;` and `/` | Takes over Adjust (below) |
 | Num (`9,3`) | Miryoku | — |
@@ -196,8 +201,8 @@ Features of the default keymap (and the Lily58) that plain Miryoku lacks:
 
 ## Open questions
 
-1. Shift+Enter and Option+Backspace on Nav's thumbs? (Pending 6.)
+None.
 
-Answered: the Mac's input source is U.S. International – PC; Miryoku's Button, Extra
+Answered: Nav's thumbs are Shift+Enter, Option+Backspace, Option+Delete; the Mac's input source is U.S. International – PC; Miryoku's Button, Extra
 and Tap layers, layer locks and Boot key are dropped (Auto Shift too); the work goes on
 the `miryoku` branch.
