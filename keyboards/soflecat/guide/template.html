@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sofle Miryoku — layout guide</title>
+<style>
+  :root {
+    --bg: #14161b; --panel: #1d2027; --panel2: #252932; --text: #e6e8ee; --muted: #8b92a3;
+    --line: #333845; --accent: #7aa2f7; --key: #2a2f3a; --keytxt: #e6e8ee;
+    --layer: #888;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; background: var(--bg); color: var(--text); }
+  header { padding: 28px 32px 8px; }
+  h1 { margin: 0 0 4px; font-size: 26px; }
+  h2 { font-size: 19px; margin: 0 0 12px; }
+  h3 { font-size: 15px; margin: 18px 0 6px; }
+  .sub { color: var(--muted); margin: 0; }
+  main { padding: 8px 32px 48px; max-width: 1240px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; margin-top: 20px; }
+  kbd { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--panel2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; }
+  code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; color: #c3e88d; }
+  a { color: var(--accent); }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .tab { border: 1px solid var(--line); background: var(--panel2); color: var(--text); border-radius: 999px; padding: 6px 14px; cursor: pointer; font: inherit; display: flex; align-items: center; gap: 8px; }
+  .tab .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+  .tab .n { color: var(--muted); font-size: 12px; }
+  .tab.active { background: var(--c); color: #111; border-color: var(--c); }
+  .tab.active .n { color: #222; }
+  .tools { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 10px; color: var(--muted); font-size: 13px; }
+  .tools input[type=search] { background: var(--panel2); border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 7px 10px; width: 280px; font: inherit; }
+  .tools label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+
+  .layerinfo { margin: 0 0 12px; color: var(--muted); min-height: 3em; }
+  .layerinfo b { color: var(--text); }
+  .board-wrap { overflow-x: auto; padding: 6px 0 4px; }
+  .board { position: relative; margin: 0 auto; }
+  .key { position: absolute; border-radius: 9px; background: var(--key); border: 1px solid #3a404d; color: var(--keytxt);
+         display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; cursor: pointer;
+         font-size: 12.5px; line-height: 1.15; padding: 3px; user-select: none; transition: transform .08s, box-shadow .12s, background .12s; }
+  .key:hover { transform: translateY(-1px); box-shadow: 0 0 0 2px var(--accent); }
+  .key.sel { box-shadow: 0 0 0 3px #fff; z-index: 2; }
+  .key .tap { font-weight: 600; font-size: 14px; }
+  .key .hold { font-size: 10.5px; margin-top: 3px; padding: 0 5px; border-radius: 4px; background: rgba(0,0,0,.35); color: #ddd; }
+  .key.knob { border-radius: 50%; }
+  .key.off { background: #1a1c22; border-style: dashed; border-color: #2c313c; color: #444; }
+  .key.trans { background: #1f222a; color: #5e6575; }
+  .key.trans .tap { font-weight: 400; font-size: 12px; }
+  .key.lit { background: var(--layer); color: #111; border-color: transparent; }
+  .key.lit .hold { background: rgba(0,0,0,.18); color: #111; }
+  .key.holding { background: repeating-linear-gradient(45deg, var(--layer), var(--layer) 6px, #fff3 6px, #fff3 12px); color: #111; }
+  .key.holding .tap, .key.holding .hold { background: #000c; color: #fff; padding: 0 5px; border-radius: 4px; }
+  .key.match { box-shadow: 0 0 0 3px #ffd75e; }
+  .key.dim { opacity: .25; }
+  body.base .key.c-hrm { background: #33405a; }
+  body.base .key.c-layer { background: #3d3550; }
+  body.base .key.c-spanish { background: #4a3a2a; }
+  body.base .key.c-macro, body.base .key.c-mac { background: #2f4540; }
+  .knobspin { position: absolute; font-size: 11px; color: var(--muted); text-align: center; width: 150px; line-height: 1.3; }
+  .knobspin b { color: var(--text); font-weight: 600; }
+
+  .detail { margin-top: 12px; background: var(--panel2); border-radius: 10px; padding: 14px 16px; min-height: 84px; }
+  .detail .pos { color: var(--muted); font-size: 12px; }
+  .detail .title { font-size: 18px; font-weight: 600; margin: 2px 0 4px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+  .card { background: var(--panel2); border-radius: 10px; padding: 14px 16px; }
+  .card h3 { margin-top: 0; }
+  .card p, .card ul { margin: 6px 0; }
+  .card ul { padding-left: 18px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; }
+  .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+  .oled { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; }
+  .oled canvas { image-rendering: pixelated; border-radius: 6px; border: 6px solid #000; background: #000; }
+  .muted { color: var(--muted); }
+  .try { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+  .try button { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; font: inherit; }
+  .try button:hover { border-color: var(--accent); }
+  .out { font: 16px ui-monospace, Menlo, monospace; background: #0d0f13; border-radius: 8px; padding: 8px 12px; min-width: 220px; min-height: 1.6em; }
+  footer { color: var(--muted); font-size: 12px; margin-top: 26px; }
+</style>
+</head>
+<body class="base">
+<header>
+  <h1>Sofle Miryoku</h1>
+  <p class="sub">The <code>miryoku</code> keymap of <code>keyboards/soflecat</code> on a MacBook: Miryoku's layers, QWERTY, plus the Sofle's own features. Generated from <code>keymap.c</code>.</p>
+</header>
+<main>
+
+<section id="keymap">
+  <h2>The layers</h2>
+  <div class="tabs" id="tabs"></div>
+  <div class="tools">
+    <input type="search" id="search" placeholder="Find a key: ñ, copy, emoji, F5, screenshot…">
+    <label><input type="checkbox" id="showHold" checked> Show holds</label>
+    <span>Keys <kbd>1</kbd>–<kbd>8</kbd> switch layers · click a layer thumb to open its layer · <kbd>Esc</kbd> back to Base</span>
+  </div>
+  <p class="layerinfo" id="layerinfo"></p>
+  <div class="board-wrap"><div class="board" id="board"></div></div>
+  <div class="detail" id="detail"><span class="muted">Click a key to see what it does.</span></div>
+</section>
+
+<section>
+  <h2>How it works</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Thumbs hold the layers</h3>
+      <p>Each of Miryoku's six thumbs types a key when tapped and opens a layer while held. The layer's keys sit under the <em>other</em> hand; the holding hand gets plain modifiers.</p>
+      <table id="thumbtable"></table>
+    </div>
+    <div class="card">
+      <h3>Home row mods</h3>
+      <p>Hold a home row key for a modifier, tap it for the letter. Order from the pinky in: <b>Option, Ctrl, Cmd, Shift</b>, mirrored on the right.</p>
+      <ul>
+        <li><b>Shift and Cmd</b> (F J D K) are tuned for fast chords: a key on the other hand tapped while one is held counts, and the modifier is sent at once so Shift-click and Cmd-click work.</li>
+        <li>Same-hand rolls stay letters (Chordal Hold); the thumbs work with either hand, so <kbd>D</kbd>+<kbd>Space</kbd> is Spotlight.</li>
+        <li>Tapping terms (how long a hold takes) are per modifier: Option/Ctrl 200 ms, Cmd/Shift 350 ms. Change them on <b>Adjust</b>: tap A S D F to pick one, turn the left knob, G shows all four, B resets. Saved on the board.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Spanish</h3>
+      <p>Hold <kbd>X</kbd> (or <kbd>.</kbd>, the Right Option key) and tap a letter. Add Shift or Caps Word for capitals.</p>
+      <div class="try" id="spanish"></div>
+      <div class="out" id="spanishOut"></div>
+      <p class="muted">Accents come from the Mac's U.S. International – PC dead keys: <kbd>'</kbd> then a vowel gives á é í ó ú. A plain <kbd>'</kbd> needs a Space after it.</p>
+    </div>
+    <div class="card">
+      <h3>Macro slots (outer left thumbs)</h3>
+      <ul>
+        <li><b>Record:</b> hold the thumb ½ s (<code>REC</code> on the screen), type, press the thumb again (<code>SAVED</code>).</li>
+        <li><b>Play:</b> double tap. Hold F or J too for the recorded pace. Any key stops it.</li>
+        <li>32 keys per slot, capitals, symbols, ñ ü ¿ and Nav's word keys included. Kept after power-off.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Caps and screenshots</h3>
+      <ul>
+        <li><b>Caps</b> (left of A): tap for Caps Word (capitals until the word ends), double tap for Caps Lock. Also Caps Word on Nav.</li>
+        <li><b>Shot</b> (right thumb next to Globe): tap = area, double tap = whole screen, hold = capture panel and recording.</li>
+        <li><b>Globe</b> on a tap of the rightmost thumb; holding it is Adjust.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Repeat</h3>
+      <ul>
+        <li>Backspace thumb: tap, then hold again to repeat Backspace. The other layer thumbs open their layer on tap-then-hold.</li>
+        <li>Nav + Backspace thumb repeats word deletes.</li>
+        <li>Held letters repeat only with macOS's accent popup off: <code>defaults write -g ApplePressAndHoldEnabled -bool false</code>.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Knobs</h2>
+  <p class="muted">The knob opposite the thumb that holds a layer does that layer's job; otherwise the Base action applies. Turning a knob in the keyboard view above shows it too.</p>
+  <table id="knobtable"></table>
+</section>
+
+<section>
+  <h2>Screen and lights</h2>
+  <div class="oled">
+    <div>
+      <canvas id="oled" width="32" height="128" style="width:96px;height:384px"></canvas>
+      <div class="muted" style="font-size:12px;margin-top:6px">Left screen (approximation)</div>
+    </div>
+    <div style="flex:1;min-width:300px">
+      <h3 style="margin-top:0">Left screen</h3>
+      <ul>
+        <li>Miryoku's seal on Base; when a layer is held, its name on a lit block the same size.</li>
+        <li>Modifier icons (Cmd, Option, Ctrl, Shift) light while held.</li>
+        <li><code>CAPS</code> and <code>WORD</code> light for Caps Lock and Caps Word.</li>
+        <li>The last 20 typed characters, cleared after 30 s idle and paused while a macro records.</li>
+        <li>RGB changes and tapping-term values show briefly in place of it. The right screen is the bongo cat with WPM.</li>
+      </ul>
+      <div class="try" id="oledbtns"></div>
+      <h3>Layer lights</h3>
+      <p>While a layer is held only its active keys light, in the layer's colour (the tabs above use the same colours); keys that do nothing go dark. On Adjust the running effect stays around the keys. Screens and lights sleep after 5 minutes.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Build and flash</h2>
+  <p>From the repository root: <code>qmk compile -kb soflecat -km miryoku</code>. On each half, double-tap reset (it mounts as <code>RPI-RP2</code>), then <code>cp soflecat_miryoku.uf2 /Volumes/RPI-RP2/</code>. To go back to the previous layout, flash <code>soflecat_default.uf2</code> the same way; both keymaps share the saved tapping terms and macros.</p>
+</section>
+
+<footer>Generated from <code>keyboards/soflecat/keymaps/miryoku/keymap.c</code> and <code>keyboard.json</code>. Positions are matrix [row,col].</footer>
+</main>
+
+<script>
+const DATA = /*DATA*/null;
+const LAYERS = {
+  base:   { name: 'Base',   color: '#c8ccd6', how: 'Default layer.', info: 'QWERTY with home row mods, Miryoku\'s thumbs, and the Sofle\'s extra keys around them (number row, outer columns, macro and screenshot thumbs, Globe/Adjust).' },
+  nav:    { name: 'Nav',    color: '#00e5e5', how: 'Hold Space (left thumb, 4,3).', info: 'Arrows on H J K L (vi), line start/end, page up/down, clipboard on the top row, Caps Word, emoji picker. Right thumbs: Shift+Enter, Option+Backspace, Option+Delete.' },
+  mouse:  { name: 'Mouse',  color: '#ffd400', how: 'Hold Tab (left thumb, 4,4).', info: 'Pointer on H J K L, wheel below, clicks on the right thumbs, clipboard on top. The pointer accelerates and glides.' },
+  num:    { name: 'Num',    color: '#3d6bff', how: 'Hold Backspace (right thumb, 9,3).', info: 'Number pad under the left hand; . 0 - on the left thumbs.' },
+  media:  { name: 'Media',  color: '#ff3df2', how: 'Hold Esc (left thumb, 4,2).', info: 'RGB on top, previous/volume/next under Nav\'s arrows, stop/play/mute on the thumbs, screen brightness.' },
+  sym:    { name: 'Sym',    color: '#a64dff', how: 'Hold Enter (right thumb, 9,4).', info: 'The shifted Num layer: symbols under the left hand; ( ) _ on the thumbs.' },
+  fun:    { name: 'Fun',    color: '#3ddc4a', how: 'Hold Delete (right thumb, 9,2).', info: 'F-keys in the number pad shape, screenshot, Mission Control, Launchpad, lock screen. Left knob zooms.' },
+  adjust: { name: 'Adjust', color: '#ff8a1f', how: 'Hold the rightmost thumb (9,0); a tap is Globe.', info: 'RGB settings, Mission Control, Dictation, Do Not Disturb, and the home row mod tapping terms with the left knob.' },
+};
+const KNOBS = {
+  base:   [['Screen brightness', 'Mute'], ['Volume', 'Play/pause']],
+  nav:    [null, ['Word left/right (⌥←/⌥→)', null]],
+  mouse:  [null, ['Scroll (clockwise down)', null]],
+  fun:    [['Zoom out/in (⌘−/⌘=)', 'Reset zoom (⌘0)'], null],
+  adjust: [['Selected tapping term ±5 ms', 'Do Not Disturb'], ['Previous/next track', null]],
+};
+const LAYER_OF_HOLD = { Media: 'media', Nav: 'nav', Mouse: 'mouse', Sym: 'sym', Num: 'num', Fun: 'fun', Adjust: 'adjust' };
+const order = ['base', 'nav', 'mouse', 'media', 'num', 'sym', 'fun', 'adjust'];
+const byId = Object.fromEntries(DATA.layers.map(l => [l.id, l]));
+const U = 58, GAP = 4;
+let current = 'base', selected = null;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const info = tok => DATA.keys[tok];
+const posName = i => DATA.positions[i].m.join(',');
+const isKnob = i => { const m = DATA.positions[i].m; return m[1] === 5 && (m[0] === 4 || m[0] === 9); };
+// which key holds each layer
+const holder = {};
+DATA.layers[0].keys.forEach((t, i) => { const h = info(t).hold; if (h && LAYER_OF_HOLD[h]) holder[LAYER_OF_HOLD[h]] = i; });
+
+function buildTabs() {
+  const tabs = $('#tabs');
+  order.forEach((id, n) => {
+    const b = document.createElement('button');
+    b.className = 'tab'; b.style.setProperty('--c', LAYERS[id].color);
+    b.innerHTML = `<span class="dot"></span>${LAYERS[id].name}<span class="n">${n + 1}</span>`;
+    b.onclick = () => show(id);
+    b.dataset.id = id;
+    tabs.appendChild(b);
+  });
+}
+
+function keyLabel(layerId, i) {
+  const tok = byId[layerId].keys[i];
+  const k = info(tok);
+  if (k.cls === 'trans') {
+    const b = info(DATA.layers[0].keys[i]);
+    return { k, tap: b.tap, hold: null, trans: true, tok };
+  }
+  return { k, tap: k.tap, hold: k.hold, trans: false, tok };
+}
+
+function render() {
+  const board = $('#board');
+  board.innerHTML = '';
+  const xs = DATA.positions.map(p => p.x), ys = DATA.positions.map(p => p.y + p.h);
+  const W = (Math.max(...xs) + 1) * U, H = Math.max(...ys) * U + 70;
+  board.style.width = W + 'px'; board.style.height = H + 'px';
+  const color = LAYERS[current].color;
+  document.body.classList.toggle('base', current === 'base');
+  board.style.setProperty('--layer', color);
+  const showHold = $('#showHold').checked;
+  const q = $('#search').value.trim().toLowerCase();
+
+  DATA.positions.forEach((p, i) => {
+    const L = keyLabel(current, i);
+    const el = document.createElement('div');
+    el.className = 'key c-' + L.k.cls;
+    if (isKnob(i)) el.classList.add('knob');
+    if (L.k.cls === 'off') el.classList.add('off');
+    else if (L.trans) el.classList.add('trans');
+    else if (current !== 'base') el.classList.add('lit');
+    if (current !== 'base' && holder[current] === i) { el.classList.remove('off', 'trans'); el.classList.add('holding'); }
+    if (selected === i) el.classList.add('sel');
+    el.style.left = p.x * U + 'px'; el.style.top = p.y * U + 'px';
+    el.style.width = U - GAP + 'px'; el.style.height = p.h * U - GAP + 'px';
+    let html = `<span class="tap">${esc(L.tap)}</span>`;
+    if (current !== 'base' && holder[current] === i) html = `<span class="tap">${esc(LAYERS[current].name)}</span><span class="hold">held</span>`;
+    else if (showHold && L.hold) html += `<span class="hold">${esc(L.hold)}</span>`;
+    el.innerHTML = html;
+    if (q) {
+      const hay = (L.tap + ' ' + (L.hold || '') + ' ' + L.k.desc + ' ' + L.tok).toLowerCase();
+      el.classList.add(!L.trans && hay.includes(q) ? 'match' : 'dim');
+    }
+    el.onclick = () => { selected = i; render(); detail(i); };
+    el.ondblclick = () => { const l = L.hold && LAYER_OF_HOLD[L.hold]; if (l) show(l); };
+    board.appendChild(el);
+  });
+
+  // knob rotation labels under the knobs
+  [[4, 0], [9, 1]].forEach(([row, side]) => {
+    const i = DATA.positions.findIndex(p => p.m[0] === row && p.m[1] === 5);
+    const p = DATA.positions[i];
+    const k = (KNOBS[current] && KNOBS[current][side]) || null;
+    const base = KNOBS.base[side];
+    const turn = k && k[0] ? `<b>${esc(k[0])}</b>` : `${esc(base[0])}`;
+    const d = document.createElement('div');
+    d.className = 'knobspin';
+    d.style.left = (p.x * U + (U - GAP) / 2 - 75) + 'px';
+    d.style.top = (Math.max(...DATA.positions.map(q => q.y + q.h)) * U + 8) + 'px';
+    d.innerHTML = `${side ? 'Right' : 'Left'} knob: ${turn}`;
+    board.appendChild(d);
+  });
+
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.id === current));
+  const l = LAYERS[current];
+  $('#layerinfo').innerHTML = `<b>${l.name}</b> — ${esc(l.how)} ${esc(l.info)}`;
+  drawOled();
+}
+
+function detail(i) {
+  const L = keyLabel(current, i);
+  const base = info(DATA.layers[0].keys[i]);
+  let title = L.k.cls === 'off' ? '(nothing)' : L.trans ? base.tap + ' (from Base)' : L.tap || '';
+  if (L.hold) title += ` · hold: ${L.hold}`;
+  let desc = L.trans ? base.desc : L.k.desc;
+  if (L.trans) desc = 'Transparent here, so it does what it does on Base: ' + desc;
+  if (current !== 'base' && holder[current] === i) { title = LAYERS[current].name + ' (held)'; desc = 'This is the key holding the layer.'; }
+  let knob = '';
+  if (isKnob(i)) {
+    const side = DATA.positions[i].m[0] === 4 ? 0 : 1;
+    const k = (KNOBS[current] && KNOBS[current][side]) || KNOBS.base[side];
+    knob = `<div class="muted">Turning this knob: ${esc((k && k[0]) || KNOBS.base[side][0])}.</div>`;
+  }
+  const hold = L.hold && LAYER_OF_HOLD[L.hold] ? ` <a href="#" id="go">Show the ${esc(L.hold)} layer →</a>` : '';
+  $('#detail').innerHTML = `<div class="pos">[${posName(i)}] on ${LAYERS[current].name}</div><div class="title">${esc(title)}</div><div>${esc(desc)}${hold}</div>${knob}`;
+  const go = $('#go'); if (go) go.onclick = e => { e.preventDefault(); show(LAYER_OF_HOLD[L.hold]); };
+}
+
+function show(id) { current = id; selected = null; $('#detail').innerHTML = '<span class="muted">Click a key to see what it does. Double-click a layer thumb to open its layer.</span>'; render(); }
+
+function tables() {
+  const t = $('#thumbtable');
+  t.innerHTML = '<tr><th>Thumb</th><th>Tap</th><th>Hold</th></tr>' +
+    ['4,2', '4,3', '4,4', '9,4', '9,3', '9,2', '9,0'].map(m => {
+      const i = DATA.positions.findIndex(p => p.m.join(',') === m);
+      const k = info(DATA.layers[0].keys[i]);
+      const id = LAYER_OF_HOLD[k.hold];
+      return `<tr><td>[${m}]</td><td>${esc(k.tap)}</td><td><span class="swatch" style="background:${LAYERS[id].color}"></span><a href="#keymap" data-l="${id}">${esc(k.hold)}</a></td></tr>`;
+    }).join('');
+  t.querySelectorAll('a[data-l]').forEach(a => a.onclick = () => show(a.dataset.l));
+  const kt = $('#knobtable');
+  kt.innerHTML = '<tr><th>Layer</th><th>Left knob</th><th>Left click</th><th>Right knob</th><th>Right click</th></tr>' +
+    order.map(id => {
+      const k = KNOBS[id] || [null, null];
+      const cell = (side, j) => { const v = k[side] && k[side][j]; return v ? `<b>${esc(v)}</b>` : `<span class="muted">${esc(KNOBS.base[side][j])}</span>`; };
+      return `<tr><td><span class="swatch" style="background:${LAYERS[id].color}"></span>${LAYERS[id].name}</td><td>${cell(0, 0)}</td><td>${cell(0, 1)}</td><td>${cell(1, 0)}</td><td>${cell(1, 1)}</td></tr>`;
+    }).join('');
+}
+
+// Spanish demo
+function spanish() {
+  const combos = [['X + N', 'ñ'], ['X + Shift + N', 'Ñ'], ['X + Y', 'ü'], ['X + /', '¿'], ['. + 1', '¡'], ["' then a", 'á'], ["' then e", 'é']];
+  const box = $('#spanish'), out = $('#spanishOut');
+  combos.forEach(([k, v]) => {
+    const b = document.createElement('button'); b.textContent = k; b.title = v;
+    b.onclick = () => { out.textContent += v; };
+    box.appendChild(b);
+  });
+  const c = document.createElement('button'); c.textContent = 'Clear'; c.onclick = () => out.textContent = '';
+  box.appendChild(c);
+}
+
+// OLED approximation: logo or layer block, icons, CAPS/WORD, keylog
+let oledState = { mods: { cmd: false, opt: false, ctrl: false, shift: false }, caps: false, word: false, log: 'hola señor qmk' };
+function drawOled() {
+  const cv = $('#oled'), g = cv.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, 32, 128);
+  g.fillStyle = '#fff';
+  if (current === 'base') {
+    g.fillRect(0, 0, 30, 30); g.fillStyle = '#000'; g.fillRect(2, 2, 26, 26); g.fillStyle = '#fff';
+    // simplified seal: a few strokes
+    [[4,4,10,2],[4,4,2,10],[16,4,10,2],[20,4,2,22],[4,12,10,2],[8,12,2,14],[4,22,10,2],[14,16,12,2],[14,22,12,2]].forEach(r => g.fillRect(...r));
+  } else {
+    g.fillRect(0, 0, 30, 30);
+    g.fillStyle = '#000'; g.font = 'bold 8px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(LAYERS[current].name.toUpperCase().slice(0, 5), 15, 15.5);
+    g.fillStyle = '#fff';
+  }
+  const icon = (x, y, on, ch) => {
+    g.strokeStyle = '#fff'; g.lineWidth = 1;
+    if (on) { g.fillStyle = '#fff'; g.fillRect(x, y, 13, 13); g.fillStyle = '#000'; }
+    else { g.strokeRect(x + .5, y + .5, 12, 12); g.fillStyle = '#fff'; }
+    g.font = '9px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, x + 6.5, y + 7);
+    g.fillStyle = '#fff';
+  };
+  const m = oledState.mods;
+  icon(1, 36, m.cmd, '⌘'); icon(17, 36, m.opt, '⌥'); icon(1, 52, m.ctrl, '⌃'); icon(17, 52, m.shift, '⇧');
+  const text = (y, s, inv) => {
+    if (inv) { g.fillStyle = '#fff'; g.fillRect(0, y, 30, 8); g.fillStyle = '#000'; } else g.fillStyle = '#fff';
+    g.font = '7px monospace'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(s, 0, y);
+    g.fillStyle = '#fff';
+  };
+  text(72, 'CAPS', oledState.caps); text(83, 'WORD', oledState.word);
+  const log = oledState.log.slice(-20).padStart(20, ' ');
+  for (let r = 0; r < 4; r++) text(96 + r * 8, log.slice(r * 5, r * 5 + 5), false);
+}
+function oledButtons() {
+  const box = $('#oledbtns');
+  [['⌘ Cmd', () => oledState.mods.cmd ^= 1], ['⌥ Option', () => oledState.mods.opt ^= 1], ['⌃ Ctrl', () => oledState.mods.ctrl ^= 1],
+   ['⇧ Shift', () => oledState.mods.shift ^= 1], ['Caps Lock', () => oledState.caps ^= 1], ['Caps Word', () => oledState.word ^= 1],
+   ['Hold Nav', () => show(current === 'nav' ? 'base' : 'nav')]].forEach(([l, f]) => {
+    const b = document.createElement('button'); b.textContent = l; b.onclick = () => { f(); drawOled(); }; box.appendChild(b);
+  });
+}
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') { if (e.key === 'Escape') { e.target.value = ''; render(); } return; }
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= order.length) show(order[n - 1]);
+  if (e.key === 'Escape') show('base');
+});
+$('#search').addEventListener('input', render);
+$('#showHold').addEventListener('change', render);
+
+buildTabs(); tables(); spanish(); oledButtons();
+const start = location.hash.slice(1);
+if (LAYERS[start]) current = start;
+render();
+</script>
+</body>
+</html>

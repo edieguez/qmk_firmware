@@ -113,6 +113,10 @@ One step at a time: implement, compile, flash, test, commit.
       to a stop) instead of Miryoku's settings: delay 150 ms, 16 ms frames, max speed
       24, 32 frames to full speed, friction 24. Starting points; tune in `config.h`.
       The wheel keeps no delay.
+11. **Interactive guide** — `miryoku-guide.html` (open it in a browser): every layer on a
+    clickable board, key details, search, knobs, the Spanish keys, macros and the
+    screen. Generated from `keymap.c` and `keyboard.json` by `guide/gen_guide.py`
+    (template in `guide/template.html`); rerun it after a keymap change.
 
 ## Pending
 
