@@ -26,6 +26,11 @@
 // until it's called with false (the keymap pauses it while recording a
 // macro).
 #ifdef OLED_ENABLE
+// The keymap can draw the master OLED's layer area itself (rows 0-2, 5
+// columns): return true to replace the keyboard's layer icons, which only
+// know the default keymap's four layers. `layer` is the highest active
+// layer, the default layer included.
+bool oled_render_layer_user(uint8_t layer);
 void oled_show_value(const char *label, uint16_t value);
 void oled_show_message(const char *text);
 void oled_show_message_sticky(const char *text);

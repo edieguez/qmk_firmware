@@ -255,8 +255,16 @@ void post_process_record_kb(uint16_t keycode, keyrecord_t *record) {
 // Icon glyphs are at 0x80+ in lib/glcdfont.c, taken from
 // splitkb/aurora/sofle_v2. The master OLED is portrait, 5 columns x 16 rows.
 
-// Layer numbers follow enum layers in keymap.c.
+// The default keymap leaves this alone; other keymaps draw their own layers.
+__attribute__((weak)) bool oled_render_layer_user(uint8_t layer) {
+    return false;
+}
+
+// Layer numbers follow enum layers in the default keymap.
 static void render_layer_icon(uint8_t layer) {
+    if (oled_render_layer_user(layer)) {
+        return;
+    }
     static const char PROGMEM base_layer[]   = {0x20, 0x94, 0x95, 0x96, 0x20, 0x20, 0xb4, 0xb5, 0xb6, 0x20, 0x20, 0xd4, 0xd5, 0xd6, 0x20, 0};
     static const char PROGMEM lower_layer[]  = {0x20, 0x9a, 0x9b, 0x9c, 0x20, 0x20, 0xba, 0xbb, 0xbc, 0x20, 0x20, 0xda, 0xdb, 0xdc, 0x20, 0};
     static const char PROGMEM upper_layer[]  = {0x20, 0x97, 0x98, 0x99, 0x20, 0x20, 0xb7, 0xb8, 0xb9, 0x20, 0x20, 0xd7, 0xd8, 0xd9, 0x20, 0};
@@ -372,7 +380,7 @@ static void render_status(void) {
 
     uint8_t mods = get_mods() | get_oneshot_mods() | get_speculative_mods();
 
-    render_layer_icon(get_highest_layer(layer_state));
+    render_layer_icon(get_highest_layer(layer_state | default_layer_state));
 
     oled_set_cursor(0, 3);
     oled_write_P(PSTR("     "), false);
