@@ -44,7 +44,7 @@ One step at a time: implement, compile, flash, test, commit.
    - Not in this keymap: everything listed under "Features to bring over".
 3. **The Lily58's macOS layout** — done, to be tested.
    - The 3x5 blocks, the inner thumbs and the layers Nav, Num, Media, Sym and Fun are
-     lily58cat's `macos` keymap: traditional QWERTY, Ctrl Opt Cmd Shift from the pinky,
+     lily58cat's `macos` keymap: traditional QWERTY, home row mods (changed later, see below),
      Right Option on X and `.`, Miryoku's vi layers, plain Tab on `4,4` (no Mouse), no
      Button, Extra or Tap layers, no layer locks, no Boot key. Checked against the
      compiled Lily58 `macos` keymap position by position: identical except Media's RGB
@@ -60,6 +60,9 @@ One step at a time: implement, compile, flash, test, commit.
    - Spanish as on the Lily58: hold Right Option (X or `.`) + N, Y, `/`, 1 for ñ ü ¿ ¡.
      The Mac layout's Option keys are Mac-style (Option+N dead, Option+Y ¥, Option+/ ÷),
      so the keymap sends `~`+n, `"`+u and Option+Shift+/; Option+1 is ¡ natively.
+   - Home row mods switched to Miryoku's default order, Cmd Opt Ctrl Shift from the pinky
+     (the Lily58 keeps Ctrl Opt Cmd Shift). The Shift/Cmd tuning follows the modifiers to
+     A and `;`; Adjust's term selectors on A S D F follow the new order.
    - Mouse layer added on the Tab thumb `4,4` (`MOU_TAB`): Miryoku's vi Mouse layer with the
      Lily58's dead left-hand keys, and Miryoku's mouse-key speed settings. Not on the Lily58.
    - Backspace thumb: tap, then hold to auto-repeat, as in the earlier layouts (the
@@ -83,16 +86,15 @@ features.
 ```text
 │ Esc │  1  │  2  │  3  │  4  │  5  │             │  6  │  7  │  8  │  9  │  0  │  -  │
 │ Tab │  Q  │  W  │  E  │  R  │  T  │             │  Y  │  U  │  I  │  O  │  P  │  \  │
-│CW/Cp│A/Ctl│S/Opt│D/Cmd│F/Sft│  G  │             │  H  │J/Sft│K/Cmd│L/Opt│;/Ctl│  '  │
+│CW/Cp│A/Cmd│S/Opt│D/Ctl│F/Sft│  G  │             │  H  │J/Sft│K/Ctl│L/Opt│;/Cmd│  '  │
 │  [  │  Z  │X/ROp│  C  │  V  │  B  │Mute │ │Play │  N  │  M  │  ,  │./ROp│  /  │  ]  │
             │Mac1 │Shot │Esc/ │Spc/ │Tab/ │ │Ent/ │Bsp/ │Del/ │Globe│Mac2 │
             │     │     │Media│ Nav │Mouse│ │ Sym │ Num │ Fun │     │     │
 ```
 
 - Miryoku's thumbs on the same positions as on the Lily.
-- Home row mods in the Lily's macOS order (Ctrl Opt Cmd Shift from the pinky), so Cmd
-  and Shift stay on D/K and F/J, where they are tuned today. Plain Miryoku has Cmd Opt
-  Ctrl Shift.
+- Home row mods in Miryoku's default order, Cmd Opt Ctrl Shift from the pinky (chosen
+  2026-12-06; the Lily's macOS keymap swaps Cmd and Ctrl).
 - Traditional QWERTY: `;` on the home row and `'` on the outer column, as on the Lily.
   Plain Miryoku has `'` on the home row.
 - Number row, outer columns, `2,0` Caps tap dance and knob clicks as in the default
@@ -114,7 +116,7 @@ features.
 
 Media's extras: RGB decrements on `8,5`–`8,2` under the increments, speed on `6,0`/`8,0`;
 tapping-term tuning with the selectors on the number row above each home row mod
-(`5,4` Shift, `5,3` Cmd, `5,2` Opt, `5,1` Ctrl), `5,5` show, `5,0` reset, right knob
+(`5,4` Shift, `5,3` Ctrl, `5,2` Opt, `5,1` Cmd), `5,5` show, `5,0` reset, right knob
 steps. Lower, Upper and Adjust go away in this keymap: Lower's keys move to Nav, the
 thumbs and ñ ü ¿ ¡ (item 7 below), Upper's to Fun, Adjust's to Media and Fun.
 
@@ -134,7 +136,7 @@ Features of the default keymap (and the Lily58) that plain Miryoku lacks:
 
 | # | Feature | Fit in Miryoku |
 | --- | --- | --- |
-| 1 | Tap-hold tuning: Chordal Hold; Permissive Hold, Flow Tap exemption and Speculative Hold on Shift/Cmd; +150 ms on those | Same keys F J D K with the Lily's mod order |
+| 1 | Tap-hold tuning: Chordal Hold; Permissive Hold, Flow Tap exemption and Speculative Hold on Shift/Cmd; +150 ms on those | Follows the modifiers: F J (Shift) and A ; (Cmd) |
 | 2 | Tapping term per modifier, set with the knob and saved to EEPROM | Media + right knob; the EEPROM block can stay as is |
 | 3 | Two recorded macro slots | Outer thumbs |
 | 4 | Caps Word / Caps Lock tap dance | `2,0`; Miryoku's Caps Word on Nav stays too |
