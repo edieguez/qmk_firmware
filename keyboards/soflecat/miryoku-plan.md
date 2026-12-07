@@ -117,6 +117,11 @@ One step at a time: implement, compile, flash, test, commit.
     clickable board, key details, search, knobs, the Spanish keys, macros and the
     screen. Generated from `keymap.c` and `keyboard.json` by `guide/gen_guide.py`
     (template in `guide/template.html`); rerun it after a keymap change.
+12. **Outer left column** — done, to be tested. Esc and Tab removed from `0,0`/`1,0`
+    (they're the Media and Mouse thumb taps). `0,0` is `GRV_TILD`: backtick, with Shift
+    tilde, each with a Space after it (dead keys on U.S. International – PC); it
+    replaces Shift+Esc → `~`. `1,0` is `=`, `+` with Shift (Base had no `=`). Option+`'`
+    still gives a backtick.
 
 ## Pending
 
@@ -147,7 +152,8 @@ One step at a time: implement, compile, flash, test, commit.
       flashed without the reset button.
     - **Window tiling**: macOS 15's tiling shortcuts mostly need Globe held as a
       modifier, which the Globe tap on `9,0` likely can't do. Test on the Mac first.
-11. **Review the duplicated keys** — next. See "Duplicated keys (to review)" below.
+11. **Review the duplicated keys** — in progress. Outer left column done (step 12).
+    See "Duplicated keys (to review)" below.
 
 ## Differences from pure Miryoku
 
@@ -163,14 +169,14 @@ dead keys under the hand holding a layer, Caps Word on Nav. The same table is in
 | Nav, Mouse, Media | Default version: arrows on J K L `'` | Vi version: arrows on H J K L |
 | Tap-hold timing | Plain 200 ms on every key | Chordal Hold; Shift and Cmd tuned for fast chords and instant clicks; per-modifier terms set from Adjust and saved (Cmd/Shift 350 ms) |
 | Tap then hold | Never repeats, on any key | Never repeats on the layer thumbs only; Backspace and every other key repeat |
-| Keys outside the 36 | Unused | Number row; outer columns (Esc, Tab, Caps, `[` `]` `\` `'` `-`); Mute/Play knob clicks; macro slots; Screenshot; Globe tap / Adjust hold |
+| Keys outside the 36 | Unused | Number row; outer columns (`` ` `` `~`, `=` `+`, Caps, `[` `]` `\` `'` `-`); Mute/Play knob clicks; macro slots; Screenshot; Globe tap / Adjust hold |
 | Layers | Base, Extra, Tap, Button, Nav, Mouse, Media, Num, Sym, Fun | No Extra, Tap or Button (Z and `/` are plain keys); an added Adjust layer |
 | Miryoku extras | Layer locks, Boot key, Auto Shift, Shift+Caps Word = Caps Lock, Out Auto | All dropped; Caps Lock is a double tap on the Caps key |
 | Nav | Enter, Backspace, Delete thumbs; Home, End; Insert | Shift+Enter, Option+Backspace, Option+Delete; line start/end (Cmd+arrows); Emoji picker |
 | Fun | PrtSc, ScrLk, Pause; Menu thumb | Area screenshot, Mission Control, Launchpad; Lock screen thumb |
 | Media | Out Auto on the bottom row | Screen brightness on `;` and `/` |
 | Spanish | Right Option only (Mac: Option+N waits, Option+Y is ¥) | Right Option + N, Y, `/` send the macOS sequences for ñ, ü, ¿; + 1 is ¡ |
-| Dead-key symbols | — | Shift+Esc gives `~`, Option+`'` gives a backtick, each followed by a Space |
+| Dead-key symbols | — | The `0,0` key and Option+`'` type a backtick or `~` followed by a Space |
 | Mouse | Fixed-step speeds | Inertia mode: smooth acceleration and glide |
 | Board extras | — | Per-layer knobs, layer lights, Miryoku status screen, macro recording, screenshot tap dance |
 
@@ -184,8 +190,7 @@ long, smooth changes. The guide links each location to the board.
 
 | Key | Where |
 | --- | --- |
-| Esc | Base `0,0`; Base `4,2` (tap) |
-| Tab | Base `1,0`; Base `4,4` (tap); Fun `4,4` |
+| Tab | Base `4,4` (tap); Fun `4,4` |
 | Space | Base `4,3` (tap); Fun `4,3` |
 | Digits 0–9 | Base number row; Num pad |
 | `-` `.` `;` `[` `]` `\` | Base (number row, outer columns, home row); Num |
@@ -208,8 +213,9 @@ long, smooth changes. The guide links each location to the board.
 | Line start / end | Nav `8,5`, `8,2`; Nav's Cmd (D) + arrows |
 | Shift+Enter | Nav `9,4`; hold F or J + Enter |
 | Option+Backspace / Delete | Nav `9,3`, `9,2`; hold A + Backspace or Delete |
-| `~` | Shift+Esc `0,0`; Sym `3,1`; Shift + Num `3,1` |
-| Backtick | Option+`'` `7,0`; Num `3,1` |
+| `~` | Shift + `0,0`; Sym `3,1`; Shift + Num `3,1` |
+| Backtick | `0,0`; Option+`'` `7,0`; Num `3,1` |
+| `=` `+` | `1,0` (Shift for `+`); Num `2,5`; Sym `2,5` |
 | `_` | Sym thumb `4,4`; Shift + `-` `5,0` |
 | Shifted symbols | The Sym layer; Shift + the number row and punctuation |
 | Clipboard | Nav and Mouse top rows; hold D or K + Z X C V |

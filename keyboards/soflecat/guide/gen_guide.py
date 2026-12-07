@@ -40,7 +40,8 @@ for t, (l, d) in sym.items():
     k(t, l, d, 'sym')
 
 k('KC_QUOT', "'", "Apostrophe. A dead key on U.S. International – PC: ' then a vowel gives á é í ó ú; ' then Space gives '. Option+' types a backtick (`) followed by a Space.", 'sym')
-k('KC_ESC', 'Esc', 'Escape. Shift+Esc types ~ (with a Space, since ~ is a dead key).', 'edit')
+k('KC_ESC', 'Esc', 'Escape.', 'edit')
+k('GRV_TILD', '` ~', 'Backtick; with Shift, tilde. Typed at once with a Space after it, since both are dead keys on U.S. International – PC (Num\'s ` and Sym\'s ~ stay dead keys, for accents like ~ then n = ñ).', 'sym')
 k('KC_TAB', 'Tab', 'Tab.', 'edit')
 k('KC_SPC', 'Space', 'Space.', 'edit')
 k('KC_LEFT', '←', 'Left arrow.', 'nav'); k('KC_RGHT', '→', 'Right arrow.', 'nav')
@@ -171,8 +172,9 @@ functional = [
     dict(what='Line start / end (⌘←/⌘→)', ways=[(at('nav', '8,5'), 'Line ⇤'), (at('nav', '8,2'), 'Line ⇥'), (at('nav', '2,3'), 'Cmd + arrows')]),
     dict(what='Shift+Enter', ways=[(at('nav', '9,4'), ''), (at('base', '2,4'), 'hold F (or J) + Enter')]),
     dict(what='Option+Backspace / Option+Delete', ways=[(at('nav', '9,3'), ''), (at('nav', '9,2'), ''), (at('base', '2,1'), 'hold A + Backspace / Delete')]),
-    dict(what='~ (tilde)', ways=[(at('base', '0,0'), 'Shift+Esc'), (at('sym', '3,1'), ''), (at('num', '3,1'), 'Shift + `')]),
-    dict(what='` (backtick)', ways=[(at('base', '7,0'), "Option+'"), (at('num', '3,1'), '')]),
+    dict(what='~ (tilde)', ways=[(at('base', '0,0'), 'Shift'), (at('sym', '3,1'), ''), (at('num', '3,1'), 'Shift + `')]),
+    dict(what='` (backtick)', ways=[(at('base', '0,0'), ''), (at('base', '7,0'), "Option+'"), (at('num', '3,1'), '')]),
+    dict(what='= and +', ways=[(at('base', '1,0'), '+ with Shift'), (at('num', '2,5'), '='), (at('sym', '2,5'), '+')]),
     dict(what='_ (underscore)', ways=[(at('sym', '4,4'), ''), (at('base', '5,0'), 'Shift + -')]),
     dict(what='Shifted symbols ! @ # $ % ^ & * ( ) { } : + |', ways=[(at('sym', '1,1'), 'the Sym layer'), (at('base', '0,1'), 'Shift + number row and punctuation')]),
     dict(what='Clipboard (undo, cut, copy, paste, redo)', ways=[(at('nav', '6,3'), 'Nav top row'), (at('mouse', '6,3'), 'Mouse top row'), (at('base', '2,3'), 'hold D (or K) + Z X C V')]),

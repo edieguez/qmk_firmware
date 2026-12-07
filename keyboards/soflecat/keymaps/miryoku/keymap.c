@@ -46,6 +46,9 @@ enum custom_keycodes {
     // Macro slots, see macro_t. Hold the thumb to record, double tap to play.
     MACRO_1,
     MACRO_2,
+    // Outer key 0,0: ` and, with Shift, ~, each followed by a Space (both are
+    // dead keys on U.S. International - PC), so the symbol types at once.
+    GRV_TILD,
 };
 
 // lily58cat's LILY58CAT_MACOS values (except the mod order), under the same names, so the two
@@ -300,13 +303,16 @@ static void macro_append(uint8_t mods, uint8_t keycode, bool timed) {
 // the modifiers held at the time plus any built into the keycode (Nav's
 // Cmd+arrows, the clipboard keys...); mod-tap and layer-tap taps count as
 // their tap key, holds don't (their modifier shows up in get_mods() on the
-// next key). Shift+Esc and Option+' are stored as the two taps they send.
+// next key). GRV_TILD and Option+' are stored as the two taps they send.
 // Everything else (layers, other custom keys, RGB) is skipped.
 static void macro_record_key(uint16_t keycode, keyrecord_t *record) {
     macro_t *macro = &user_config.macro[macro_recording];
 
     uint8_t builtin_mods = 0;
-    if (IS_QK_MOD_TAP(keycode)) {
+    bool    grave_key    = keycode == GRV_TILD;
+    if (grave_key) {
+        keycode = KC_GRV;
+    } else if (IS_QK_MOD_TAP(keycode)) {
         if (record->tap.count == 0) {
             return;
         }
@@ -356,10 +362,10 @@ static void macro_record_key(uint16_t keycode, keyrecord_t *record) {
 
     mods = (mods & 0x0F) | (mods >> 4); // right mods count as left
 
-    // Shift+Esc and Option+' send ~ or ` and a Space (tap_dead_key()), with
-    // Option taken off, and swallow the key itself. Stored as those two taps;
+    // GRV_TILD and Option+' send ` (~ with Shift) and a Space
+    // (tap_dead_key()), with Option taken off. Stored as those two taps;
     // both or neither.
-    if ((keycode == KC_ESC && (mods & MOD_LSFT)) || (keycode == KC_QUOT && (mods & MOD_LALT))) {
+    if (grave_key || (keycode == KC_QUOT && (mods & MOD_LALT))) {
         if (macro->len + 2 > MACRO_MAX_KEYS) {
             macro_stop_recording();
             oled_show_message("FULL");
@@ -457,7 +463,7 @@ void post_process_record_user(uint16_t keycode, keyrecord_t *record) {
     }
 }
 
-// Shift+Esc -> ~    Option+' -> `
+// GRV_TILD -> ` or ~    Option+' -> `
 // On US International ` and ~ are dead keys that wait for the next letter,
 // so a space follows to get the symbol on its own.
 static void tap_dead_key(uint16_t keycode) {
@@ -470,7 +476,6 @@ static void tap_dead_key(uint16_t keycode) {
 
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
     // The press decides, and the release has to be swallowed with it.
-    static bool esc_was_tilde  = false;
     static bool quot_was_grave = false;
 
     // A press during playback only stops it. Releases go through, so keys
@@ -512,14 +517,11 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
                 return false;
             }
             return true;
-        case KC_ESC: // Shift+Esc -> ~ (the outer Esc, not the Media thumb)
+        case GRV_TILD:
             if (record->event.pressed) {
-                esc_was_tilde = mods & MOD_MASK_SHIFT;
-                if (esc_was_tilde) {
-                    tap_dead_key(S(KC_GRV));
-                }
+                tap_dead_key(mods & MOD_MASK_SHIFT ? S(KC_GRV) : KC_GRV);
             }
-            return !esc_was_tilde;
+            return false;
         case KC_QUOT:
             if (record->event.pressed) {
                 quot_was_grave = mods & MOD_MASK_ALT;
@@ -716,15 +718,17 @@ const char chordal_hold_layout[MATRIX_ROWS][MATRIX_COLS] PROGMEM = LAYOUT(
 const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 /*
  * BASE. Traditional QWERTY. Home row mods Opt Ctrl Cmd Shift from the
- * pinky in (the default Sofle keymap's order), Right Option on X and . held, Miryoku's layer-tap thumbs. Backtick is Option+', tilde is
- * Shift+Esc. Spanish as on the Lily58: hold X or . (Right Option) and tap
+ * pinky in (the default Sofle keymap's order), Right Option on X and . held,
+ * Miryoku's layer-tap thumbs (Esc and Tab are only there). The outer left
+ * column has ` and ~ (typed at once, not as dead keys), = and +, Caps, [.
+ * Option+' is a backtick too. Spanish as on the Lily58: hold X or . (Right Option) and tap
  * N for ñ, Y for ü, / for ¿, 1 for ¡. The rest is the default Sofle keymap's: macro slots on the
  * outer left thumbs (hold to record, double tap to play), Screenshot and
  * Globe (tap) / Adjust (hold) on the outer right ones, Mute and Play on the knob clicks.
  * ,-----------------------------------------.                    ,-----------------------------------------.
- * | Esc  |   1  |   2  |   3  |   4  |   5  |                    |   6  |   7  |   8  |   9  |   0  |   -  |
+ * | ` ~  |   1  |   2  |   3  |   4  |   5  |                    |   6  |   7  |   8  |   9  |   0  |   -  |
  * |------+------+------+------+------+------|                    |------+------+------+------+------+------|
- * | Tab  |   Q  |   W  |   E  |   R  |   T  |                    |   Y  |   U  |   I  |   O  |   P  |   \  |
+ * | = +  |   Q  |   W  |   E  |   R  |   T  |                    |   Y  |   U  |   I  |   O  |   P  |   \  |
  * |------+------+------+------+------+------|                    |------+------+------+------+------+------|
  * |CW/Cap|A/Opt |S/Ctl |D/Cmd |F/Sft |   G  |-------.    ,-------|   H  |J/Sft |K/Cmd |L/Ctl |;/Opt |   '  |
  * |------+------+------+------+------+------| Mute  |    | Play  |------+------+------+------+------+------|
@@ -734,8 +738,8 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
  *            `-----------------------------------'         '------''---------------------------'
  */
     [_BASE] = LAYOUT(
-        KC_ESC,      KC_1,    KC_2,    KC_3,    KC_4,    KC_5,                          KC_6,    KC_7,    KC_8,    KC_9,    KC_0,    KC_MINS,
-        KC_TAB,      KC_Q,    KC_W,    KC_E,    KC_R,    KC_T,                          KC_Y,    KC_U,    KC_I,    KC_O,    KC_P,    KC_BSLS,
+        GRV_TILD,    KC_1,    KC_2,    KC_3,    KC_4,    KC_5,                          KC_6,    KC_7,    KC_8,    KC_9,    KC_0,    KC_MINS,
+        KC_EQL,      KC_Q,    KC_W,    KC_E,    KC_R,    KC_T,                          KC_Y,    KC_U,    KC_I,    KC_O,    KC_P,    KC_BSLS,
         TD(TD_CAPS), HM_A,    HM_S,    HM_D,    HM_F,    KC_G,                          KC_H,    HM_J,    HM_K,    HM_L,    HM_SCLN, KC_QUOT,
         KC_LBRC,     KC_Z,    AG_X,    KC_C,    KC_V,    KC_B,    KC_MUTE,     KC_MPLY, KC_N,    KC_M,    KC_COMM, AG_DOT,  KC_SLSH, KC_RBRC,
                               MACRO_1, MACRO_2, MED_ESC, NAV_SPC, MOU_TAB,     SYM_ENT, NUM_BSPC, FUN_DEL, SCREENSHOT, GLB_ADJ
