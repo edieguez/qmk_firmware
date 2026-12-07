@@ -50,14 +50,21 @@ enum custom_keycodes {
 
 // lily58cat's LILY58CAT_MACOS values (except the mod order), under the same names, so the two
 // keymaps can be compared (and an OS switch added later).
-// Home row mods in Miryoku's default order, Cmd Opt Ctrl Shift from the
-// pinky in (the Lily58's macOS keymap swaps Cmd and Ctrl instead).
-#define HM_A LGUI_T(KC_A)
-#define HM_D LCTL_T(KC_D)
-#define HM_K RCTL_T(KC_K)
-#define HM_SCLN RGUI_T(KC_SCLN)
-#define PNK_MOD KC_LGUI // plain mods on the layers, pinky and middle finger
-#define MID_MOD KC_LCTL
+// Home row mods Option Ctrl Cmd Shift from the pinky in, the default Sofle
+// keymap's order (Miryoku has Cmd Opt Ctrl Shift, the Lily58's macOS keymap
+// Ctrl Opt Cmd Shift).
+#define HM_A LALT_T(KC_A)
+#define HM_S LCTL_T(KC_S)
+#define HM_D LGUI_T(KC_D)
+#define HM_F LSFT_T(KC_F)
+#define HM_J RSFT_T(KC_J)
+#define HM_K RGUI_T(KC_K)
+#define HM_L RCTL_T(KC_L)
+// Left Option on ; too: Right Option is the Spanish key (X and .).
+#define HM_SCLN LALT_T(KC_SCLN)
+#define PNK_MOD KC_LALT // plain mods on the layers, pinky to middle finger
+#define RNG_MOD KC_LCTL
+#define MID_MOD KC_LGUI
 #define U_UNDO G(KC_Z) // Miryoku's MAC clipboard option
 #define U_REDO SGUI(KC_Z)
 #define U_CUT G(KC_X)
@@ -68,11 +75,6 @@ enum custom_keycodes {
 #define OS_BRIU KC_F15 // what macOS treats as brightness keys
 #define OS_BRID KC_F14
 #define OS_SHOT SGUI(KC_4) // area screenshot
-// Left Alt on the right hand too, as Miryoku and the Lily58 do.
-#define HM_S LALT_T(KC_S)
-#define HM_F LSFT_T(KC_F)
-#define HM_J RSFT_T(KC_J)
-#define HM_L LALT_T(KC_L)
 
 // Right Option on X and . held, as in Miryoku (AltGr on Linux).
 #define AG_X RALT_T(KC_X)
@@ -96,7 +98,7 @@ enum custom_keycodes {
 #define GLB_ADJ LT(_ADJUST, KC_F24)
 
 // Each home row modifier's tapping term is adjustable from Adjust: tap A, S,
-// D or F to pick its modifier (Cmd/Alt/Ctrl/Shift), then turn the left knob (5 ms per
+// D or F to pick its modifier (Alt/Ctrl/Cmd/Shift), then turn the left knob (5 ms per
 // detent). G shows all four, B resets them. The terms are kept in the user
 // EEPROM block, so they survive reboots; the selection isn't, and starts at
 // Shift. The block has the same layout as the default keymap's, so both
@@ -638,11 +640,11 @@ bool caps_word_press_user(uint16_t keycode) {
     }
 }
 
-// Shift and Cmd (F J and A ;) get their own tap-hold tuning below. It
-// follows the modifier, not the finger: the fast chords it is for are
-// Shift+key and Cmd+C/V/Z, and Speculative Hold must leave Ctrl alone.
+// Shift and Cmd (F J D K) get their own tap-hold tuning below: the fast
+// chords it is for are Shift+key and Cmd+C/V/Z, and Speculative Hold must
+// leave Ctrl alone.
 static bool is_tuned_hrm(uint16_t keycode) {
-    return keycode == HM_F || keycode == HM_J || keycode == HM_A || keycode == HM_SCLN;
+    return keycode == HM_F || keycode == HM_J || keycode == HM_D || keycode == HM_K;
 }
 
 // Flow Tap would settle Shift/Cmd as taps before Chordal Hold sees the next
@@ -655,14 +657,14 @@ uint16_t get_flow_tap_term(uint16_t keycode, keyrecord_t *record, uint16_t prev_
 // and ., the layer thumbs, the dances) keeps TAPPING_TERM.
 uint16_t get_tapping_term(uint16_t keycode, keyrecord_t *record) {
     switch (keycode) {
-        case HM_S:
-        case HM_L:
-            return user_config.term[HRM_ALT];
-        case HM_D:
-        case HM_K:
-            return user_config.term[HRM_CTRL];
         case HM_A:
         case HM_SCLN:
+            return user_config.term[HRM_ALT];
+        case HM_S:
+        case HM_L:
+            return user_config.term[HRM_CTRL];
+        case HM_D:
+        case HM_K:
             return user_config.term[HRM_CMD];
         case HM_F:
         case HM_J:
@@ -710,8 +712,8 @@ const char chordal_hold_layout[MATRIX_ROWS][MATRIX_COLS] PROGMEM = LAYOUT(
 // clang-format off
 const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 /*
- * BASE. Traditional QWERTY. Home row mods Cmd Opt Ctrl Shift from the
- * pinky in (Miryoku's order), Right Option on X and . held, Miryoku's layer-tap thumbs. Backtick is Option+', tilde is
+ * BASE. Traditional QWERTY. Home row mods Opt Ctrl Cmd Shift from the
+ * pinky in (the default Sofle keymap's order), Right Option on X and . held, Miryoku's layer-tap thumbs. Backtick is Option+', tilde is
  * Shift+Esc. Spanish as on the Lily58: hold X or . (Right Option) and tap
  * N for ñ, Y for ü, / for ¿, 1 for ¡. The rest is the default Sofle keymap's: macro slots on the
  * outer left thumbs (hold to record, double tap to play), Screenshot and
@@ -721,7 +723,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
  * |------+------+------+------+------+------|                    |------+------+------+------+------+------|
  * | Tab  |   Q  |   W  |   E  |   R  |   T  |                    |   Y  |   U  |   I  |   O  |   P  |   \  |
  * |------+------+------+------+------+------|                    |------+------+------+------+------+------|
- * |CW/Cap|A/Cmd |S/Opt |D/Ctl |F/Sft |   G  |-------.    ,-------|   H  |J/Sft |K/Ctl |L/Opt |;/Cmd |   '  |
+ * |CW/Cap|A/Opt |S/Ctl |D/Cmd |F/Sft |   G  |-------.    ,-------|   H  |J/Sft |K/Cmd |L/Ctl |;/Opt |   '  |
  * |------+------+------+------+------+------| Mute  |    | Play  |------+------+------+------+------+------|
  * |   [  |   Z  |X/ROpt|   C  |   V  |   B  |-------|    |-------|   N  |   M  |   ,  |./ROpt|   /  |   ]  |
  * `-----------------------------------------/       /     \      \-----------------------------------------'
@@ -738,7 +740,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 
 /*
  * The layers below are the Lily58's (Miryoku's vi version). On each one, the
- * hand that holds the thumb gets plain modifiers (Cmd Opt Ctrl Shift from
+ * hand that holds the thumb gets plain modifiers (Opt Ctrl Cmd Shift from
  * the pinky in) and Right Option; every other key of its 3x5 block and
  * thumbs is off (XXX). The keys outside Miryoku's 36 (number row, outer
  * columns, knob clicks, outer thumbs) stay transparent.
@@ -753,7 +755,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
  * |------+------+------+------+------+------|                    |------+------+------+------+------+------|
  * |      | XXX  | XXX  | XXX  | XXX  | XXX  |                    | Redo | Paste| Copy |  Cut | Undo |      |
  * |------+------+------+------+------+------|                    |------+------+------+------+------+------|
- * |      |  Cmd |  Opt | Ctrl | Shift| XXX  |-------.    ,-------| Left | Down |  Up  | Right|CapsWd|      |
+ * |      |  Opt | Ctrl |  Cmd | Shift| XXX  |-------.    ,-------| Left | Down |  Up  | Right|CapsWd|      |
  * |------+------+------+------+------+------|       |    |       |------+------+------+------+------+------|
  * |      | XXX  | ROpt | XXX  | XXX  | XXX  |-------|    |-------|LnStrt| PgDn | PgUp |LnEnd |  Ins |      |
  * `-----------------------------------------/       /     \      \-----------------------------------------'
@@ -763,7 +765,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     [_NAV] = LAYOUT(
         _______, _______, _______, _______, _______, _______,                       _______, _______, _______, _______, _______, _______,
         _______, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX,                       U_REDO,  U_PSTE,  U_COPY,  U_CUT,   U_UNDO,  _______,
-        _______, PNK_MOD, KC_LALT, MID_MOD, KC_LSFT, XXXXXXX,                       KC_LEFT, KC_DOWN, KC_UP,   KC_RGHT, CW_TOGG, _______,
+        _______, PNK_MOD, RNG_MOD, MID_MOD, KC_LSFT, XXXXXXX,                       KC_LEFT, KC_DOWN, KC_UP,   KC_RGHT, CW_TOGG, _______,
         _______, XXXXXXX, KC_ALGR, XXXXXXX, XXXXXXX, XXXXXXX, _______,     _______, OS_HOME, KC_PGDN, KC_PGUP, OS_END,  KC_INS,  _______,
                           _______, _______, XXXXXXX, XXXXXXX, XXXXXXX,     KC_ENT,  KC_BSPC, KC_DEL,  _______, _______
     ),
@@ -778,7 +780,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
  * |------+------+------+------+------+------|                    |------+------+------+------+------+------|
  * |      | XXX  | XXX  | XXX  | XXX  | XXX  |                    | Redo | Paste| Copy |  Cut | Undo |      |
  * |------+------+------+------+------+------|                    |------+------+------+------+------+------|
- * |      |  Cmd |  Opt | Ctrl | Shift| XXX  |-------.    ,-------| MsLft| MsDn | MsUp | MsRgt| XXX  |      |
+ * |      |  Opt | Ctrl |  Cmd | Shift| XXX  |-------.    ,-------| MsLft| MsDn | MsUp | MsRgt| XXX  |      |
  * |------+------+------+------+------+------|       |    |       |------+------+------+------+------+------|
  * |      | XXX  | ROpt | XXX  | XXX  | XXX  |-------|    |-------| WhLft| WhDn | WhUp | WhRgt| XXX  |      |
  * `-----------------------------------------/       /     \      \-----------------------------------------'
@@ -788,7 +790,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     [_MOUSE] = LAYOUT(
         _______, _______, _______, _______, _______, _______,                       _______, _______, _______, _______, _______, _______,
         _______, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX,                       U_REDO,  U_PSTE,  U_COPY,  U_CUT,   U_UNDO,  _______,
-        _______, PNK_MOD, KC_LALT, MID_MOD, KC_LSFT, XXXXXXX,                       MS_LEFT, MS_DOWN, MS_UP,   MS_RGHT, XXXXXXX, _______,
+        _______, PNK_MOD, RNG_MOD, MID_MOD, KC_LSFT, XXXXXXX,                       MS_LEFT, MS_DOWN, MS_UP,   MS_RGHT, XXXXXXX, _______,
         _______, XXXXXXX, KC_ALGR, XXXXXXX, XXXXXXX, XXXXXXX, _______,     _______, MS_WHLL, MS_WHLD, MS_WHLU, MS_WHLR, XXXXXXX, _______,
                           _______, _______, XXXXXXX, XXXXXXX, XXXXXXX,     MS_BTN2, MS_BTN1, MS_BTN3, _______, _______
     ),
@@ -800,7 +802,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
  * |------+------+------+------+------+------|                    |------+------+------+------+------+------|
  * |      |   [  |   7  |   8  |   9  |   ]  |                    | XXX  | XXX  | XXX  | XXX  | XXX  |      |
  * |------+------+------+------+------+------|                    |------+------+------+------+------+------|
- * |      |   ;  |   4  |   5  |   6  |   =  |-------.    ,-------| XXX  | Shift| Ctrl |  Opt |  Cmd |      |
+ * |      |   ;  |   4  |   5  |   6  |   =  |-------.    ,-------| XXX  | Shift|  Cmd | Ctrl |  Opt |      |
  * |------+------+------+------+------+------|       |    |       |------+------+------+------+------+------|
  * |      |   `  |   1  |   2  |   3  |   \  |-------|    |-------| XXX  | XXX  | XXX  | ROpt | XXX  |      |
  * `-----------------------------------------/       /     \      \-----------------------------------------'
@@ -810,7 +812,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     [_NUM] = LAYOUT(
         _______, _______, _______, _______, _______, _______,                       _______, _______, _______, _______, _______, _______,
         _______, KC_LBRC, KC_7,    KC_8,    KC_9,    KC_RBRC,                       XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, _______,
-        _______, KC_SCLN, KC_4,    KC_5,    KC_6,    KC_EQL,                        XXXXXXX, KC_LSFT, MID_MOD, KC_LALT, PNK_MOD, _______,
+        _______, KC_SCLN, KC_4,    KC_5,    KC_6,    KC_EQL,                        XXXXXXX, KC_LSFT, MID_MOD, RNG_MOD, PNK_MOD, _______,
         _______, KC_GRV,  KC_1,    KC_2,    KC_3,    KC_BSLS, _______,     _______, XXXXXXX, XXXXXXX, XXXXXXX, KC_ALGR, XXXXXXX, _______,
                           _______, _______, KC_DOT,  KC_0,    KC_MINS,     XXXXXXX, XXXXXXX, XXXXXXX, _______, _______
     ),
@@ -824,7 +826,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
  * |------+------+------+------+------+------|                    |------+------+------+------+------+------|
  * |      | XXX  | XXX  | XXX  | XXX  | XXX  |                    | Mode+| Hue+ | Sat+ | LED+ |RGBTog|      |
  * |------+------+------+------+------+------|                    |------+------+------+------+------+------|
- * |      |  Cmd |  Opt | Ctrl | Shift| XXX  |-------.    ,-------| Prev | Vol- | Vol+ | Next | Bri+ |      |
+ * |      |  Opt | Ctrl |  Cmd | Shift| XXX  |-------.    ,-------| Prev | Vol- | Vol+ | Next | Bri+ |      |
  * |------+------+------+------+------+------|       |    |       |------+------+------+------+------+------|
  * |      | XXX  | ROpt | XXX  | XXX  | XXX  |-------|    |-------| XXX  | XXX  | XXX  | XXX  | Bri- |      |
  * `-----------------------------------------/       /     \      \-----------------------------------------'
@@ -834,7 +836,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     [_MEDIA] = LAYOUT(
         _______, _______, _______, _______, _______, _______,                       _______, _______, _______, _______, _______, _______,
         _______, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX,                       RM_NEXT, RM_HUEU, RM_SATU, RM_VALU, RM_TOGG, _______,
-        _______, PNK_MOD, KC_LALT, MID_MOD, KC_LSFT, XXXXXXX,                       KC_MPRV, KC_VOLD, KC_VOLU, KC_MNXT, OS_BRIU, _______,
+        _______, PNK_MOD, RNG_MOD, MID_MOD, KC_LSFT, XXXXXXX,                       KC_MPRV, KC_VOLD, KC_VOLU, KC_MNXT, OS_BRIU, _______,
         _______, XXXXXXX, KC_ALGR, XXXXXXX, XXXXXXX, XXXXXXX, _______,     _______, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, OS_BRID, _______,
                           _______, _______, XXXXXXX, XXXXXXX, XXXXXXX,     KC_MSTP, KC_MPLY, KC_MUTE, _______, _______
     ),
@@ -847,7 +849,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
  * |------+------+------+------+------+------|                    |------+------+------+------+------+------|
  * |      |   {  |   &  |   *  |   (  |   }  |                    | XXX  | XXX  | XXX  | XXX  | XXX  |      |
  * |------+------+------+------+------+------|                    |------+------+------+------+------+------|
- * |      |   :  |   $  |   %  |   ^  |   +  |-------.    ,-------| XXX  | Shift| Ctrl |  Opt |  Cmd |      |
+ * |      |   :  |   $  |   %  |   ^  |   +  |-------.    ,-------| XXX  | Shift|  Cmd | Ctrl |  Opt |      |
  * |------+------+------+------+------+------|       |    |       |------+------+------+------+------+------|
  * |      |   ~  |   !  |   @  |   #  |   |  |-------|    |-------| XXX  | XXX  | XXX  | ROpt | XXX  |      |
  * `-----------------------------------------/       /     \      \-----------------------------------------'
@@ -857,7 +859,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     [_SYM] = LAYOUT(
         _______, _______, _______, _______, _______, _______,                       _______, _______, _______, _______, _______, _______,
         _______, KC_LCBR, KC_AMPR, KC_ASTR, KC_LPRN, KC_RCBR,                       XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, _______,
-        _______, KC_COLN, KC_DLR,  KC_PERC, KC_CIRC, KC_PLUS,                       XXXXXXX, KC_LSFT, MID_MOD, KC_LALT, PNK_MOD, _______,
+        _______, KC_COLN, KC_DLR,  KC_PERC, KC_CIRC, KC_PLUS,                       XXXXXXX, KC_LSFT, MID_MOD, RNG_MOD, PNK_MOD, _______,
         _______, KC_TILD, KC_EXLM, KC_AT,   KC_HASH, KC_PIPE, _______,     _______, XXXXXXX, XXXXXXX, XXXXXXX, KC_ALGR, XXXXXXX, _______,
                           _______, _______, KC_LPRN, KC_RPRN, KC_UNDS,     XXXXXXX, XXXXXXX, XXXXXXX, _______, _______
     ),
@@ -871,7 +873,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
  * |------+------+------+------+------+------|                    |------+------+------+------+------+------|
  * |      |  F12 |  F7  |  F8  |  F9  | Shot |                    | XXX  | XXX  | XXX  | XXX  | XXX  |      |
  * |------+------+------+------+------+------|                    |------+------+------+------+------+------|
- * |      |  F11 |  F4  |  F5  |  F6  | ScrLk|-------.    ,-------| XXX  | Shift| Ctrl |  Opt |  Cmd |      |
+ * |      |  F11 |  F4  |  F5  |  F6  | ScrLk|-------.    ,-------| XXX  | Shift|  Cmd | Ctrl |  Opt |      |
  * |------+------+------+------+------+------| Zoom0 |    |       |------+------+------+------+------+------|
  * |      |  F10 |  F1  |  F2  |  F3  | Pause|-------|    |-------| XXX  | XXX  | XXX  | ROpt | XXX  |      |
  * `-----------------------------------------/       /     \      \-----------------------------------------'
@@ -881,7 +883,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     [_FUN] = LAYOUT(
         _______, _______, _______, _______, _______, _______,                       _______, _______, _______, _______, _______, _______,
         _______, KC_F12,  KC_F7,   KC_F8,   KC_F9,   OS_SHOT,                       XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, _______,
-        _______, KC_F11,  KC_F4,   KC_F5,   KC_F6,   KC_SCRL,                       XXXXXXX, KC_LSFT, MID_MOD, KC_LALT, PNK_MOD, _______,
+        _______, KC_F11,  KC_F4,   KC_F5,   KC_F6,   KC_SCRL,                       XXXXXXX, KC_LSFT, MID_MOD, RNG_MOD, PNK_MOD, _______,
         _______, KC_F10,  KC_F1,   KC_F2,   KC_F3,   KC_PAUS, G(KC_0),     _______, XXXXXXX, XXXXXXX, XXXXXXX, KC_ALGR, XXXXXXX, _______,
                           _______, _______, KC_APP,  KC_SPC,  KC_TAB,      XXXXXXX, XXXXXXX, XXXXXXX, _______, _______
     ),
@@ -890,7 +892,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
  * ADJUST (hold the right outer thumb; a tap is Globe), as in the default
  * Sofle keymap. RGB controls on the number row, Mission Control and
  * Dictation on W/R. Home
- * row mod tapping terms: tap A, S, D or F to pick Cmd/Alt/Ctrl/Shift, then
+ * row mod tapping terms: tap A, S, D or F to pick Alt/Ctrl/Cmd/Shift, then
  * turn the left knob (5 ms a detent); G shows all four, B resets them; the
  * values are kept in EEPROM. Left knob click: Do Not Disturb. Right knob:
  * previous/next track. Dictation (Ctrl+Opt+Cmd+D) and Do Not Disturb
@@ -900,7 +902,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
  * |------+------+------+------+------+------|                    |------+------+------+------+------+------|
  * |      |      |MCtrl |      | Dict |      |                    |      |      |      |      |      |      |
  * |------+------+------+------+------+------|                    |------+------+------+------+------+------|
- * |      | Cmd  | Alt  | Ctrl | Sft  | Show |-------.    ,-------|      |      |      |      |      |      |
+ * |      | Alt  | Ctrl | Cmd  | Sft  | Show |-------.    ,-------|      |      |      |      |      |      |
  * |------+------+------+------+------+------|  DND  |    |       |------+------+------+------+------+------|
  * |      |      |      |      |      |Reset |-------|    |-------|      |      |      |      |      |      |
  * `-----------------------------------------/       /     \      \-----------------------------------------'
@@ -910,7 +912,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     [_ADJUST] = LAYOUT(
         RM_TOGG,  RM_PREV, RM_NEXT, RM_HUED,   RM_HUEU,    _______,                     RM_SATD, RM_SATU, RM_VALD,  RM_VALU, RM_SPDD, RM_SPDU,
         _______,  _______, KC_MCTL, _______,   LCAG(KC_D), _______,                     _______, _______, _______,  _______, _______, _______,
-        _______,  HRM_SEL_CMD, HRM_SEL_ALT, HRM_SEL_CTRL, HRM_SEL_SHIFT, HRM_SHOW,        _______, _______, _______,  _______, _______, _______,
+        _______,  HRM_SEL_ALT, HRM_SEL_CTRL, HRM_SEL_CMD, HRM_SEL_SHIFT, HRM_SHOW,        _______, _______, _______,  _______, _______, _______,
         _______,  _______, _______, _______,   _______,    HRM_RESET, LCAG(KC_N), _______, _______, _______, _______,  _______, _______, _______,
                            _______, _______,   _______,    _______, _______,  _______, _______, _______, _______, _______
     ),
@@ -937,18 +939,56 @@ const uint16_t PROGMEM encoder_map[][NUM_ENCODERS][NUM_DIRECTIONS] = {
 #endif
 
 #ifdef OLED_ENABLE
-// Master OLED: the keyboard draws its Base icon for BASE; every other layer
-// shows its name, inverted, in the 3 rows the icon uses. 5 characters a row.
-bool oled_render_layer_user(uint8_t layer) {
-    static const char PROGMEM names[][6] = {
-        [_NAV] = " NAV ", [_MOUSE] = "MOUSE", [_NUM] = " NUM ", [_MEDIA] = "MEDIA", [_SYM] = " SYM ", [_FUN] = " FUN ", [_ADJUST] = " ADJ ",
+// The layer name on the master OLED's Miryoku status screen (soflecat.c,
+// SOFLECAT_OLED_MIRYOKU in config.h): 5 characters at most; Base shows the
+// Miryoku logo.
+const char *oled_layer_name_user(uint8_t layer) {
+    static const char *const names[] = {
+        [_NAV] = "NAV", [_MOUSE] = "MOUSE", [_NUM] = "NUM", [_MEDIA] = "MEDIA", [_SYM] = "SYM", [_FUN] = "FUN", [_ADJUST] = "ADJ",
     };
-    if (layer == _BASE || layer >= ARRAY_SIZE(names)) {
-        return false;
+    if (layer >= ARRAY_SIZE(names)) {
+        return NULL;
     }
-    oled_write_P(PSTR("     "), true);
-    oled_write_P(names[layer], true);
-    oled_write_P(PSTR("     "), true);
-    return true;
+    return names[layer]; // NULL for Base
+}
+#endif
+
+#ifdef RGB_MATRIX_ENABLE
+// Light the keys that do something on the held layer, one colour per
+// layer, and blank the rest, as in the default keymap. The XXX keys and the
+// transparent ones stay dark. On Adjust the rest keeps the running effect so
+// you can see what you're adjusting. The slave half needs
+// SPLIT_LAYER_STATE_ENABLE for this.
+bool rgb_matrix_indicators_advanced_user(uint8_t led_min, uint8_t led_max) {
+    uint8_t layer = get_highest_layer(layer_state);
+    if (layer == _BASE) {
+        return true;
+    }
+    uint8_t hue;
+    switch (layer) {
+        case _NAV:    hue = 128; break; // cyan
+        case _MOUSE:  hue = 43;  break; // yellow
+        case _MEDIA:  hue = 213; break; // magenta
+        case _NUM:    hue = 170; break; // blue
+        case _SYM:    hue = 191; break; // purple
+        case _FUN:    hue = 85;  break; // green
+        default:      hue = 21;  break; // orange, Adjust
+    }
+    RGB on = hsv_to_rgb((HSV){hue, 255, rgb_matrix_get_val()});
+
+    for (uint8_t row = 0; row < MATRIX_ROWS; row++) {
+        for (uint8_t col = 0; col < MATRIX_COLS; col++) {
+            uint8_t index = g_led_config.matrix_co[row][col];
+            if (index < led_min || index >= led_max) { // NO_LED is past led_max too
+                continue;
+            }
+            if (keymap_key_to_keycode(layer, (keypos_t){col, row}) > KC_TRNS) {
+                rgb_matrix_set_color(index, on.r, on.g, on.b);
+            } else if (layer != _ADJUST) {
+                rgb_matrix_set_color(index, 0, 0, 0);
+            }
+        }
+    }
+    return false;
 }
 #endif

@@ -255,16 +255,8 @@ void post_process_record_kb(uint16_t keycode, keyrecord_t *record) {
 // Icon glyphs are at 0x80+ in lib/glcdfont.c, taken from
 // splitkb/aurora/sofle_v2. The master OLED is portrait, 5 columns x 16 rows.
 
-// The default keymap leaves this alone; other keymaps draw their own layers.
-__attribute__((weak)) bool oled_render_layer_user(uint8_t layer) {
-    return false;
-}
-
 // Layer numbers follow enum layers in the default keymap.
 static void render_layer_icon(uint8_t layer) {
-    if (oled_render_layer_user(layer)) {
-        return;
-    }
     static const char PROGMEM base_layer[]   = {0x20, 0x94, 0x95, 0x96, 0x20, 0x20, 0xb4, 0xb5, 0xb6, 0x20, 0x20, 0xd4, 0xd5, 0xd6, 0x20, 0};
     static const char PROGMEM lower_layer[]  = {0x20, 0x9a, 0x9b, 0x9c, 0x20, 0x20, 0xba, 0xbb, 0xbc, 0x20, 0x20, 0xda, 0xdb, 0xdc, 0x20, 0};
     static const char PROGMEM upper_layer[]  = {0x20, 0x97, 0x98, 0x99, 0x20, 0x20, 0xb7, 0xb8, 0xb9, 0x20, 0x20, 0xd7, 0xd8, 0xd9, 0x20, 0};
@@ -351,6 +343,150 @@ static void render_mod_icons_ctrl_shift(uint8_t modifiers) {
     oled_write_P(shift ? shift_on_2 : shift_off_2, false);
 }
 
+#ifdef SOFLECAT_OLED_MIRYOKU
+// The Miryoku keymap's status screen (SOFLECAT_OLED_MIRYOKU in its
+// config.h). Text rows are 8 px apart, which can't space five blocks
+// evenly, so the screen is composed pixel by pixel in `frame` and copied to
+// the driver's buffer; oled_write_raw_byte() only marks what changed.
+// Pixels from the top (ink):
+//   0-29   Miryoku logo, or the layer name on a lit block the same size
+//   36-65  Cmd/Alt and Ctrl/Shift icons
+//   72-78  CAPS (lit: 72-79)
+//   83-89  WORD
+//   96-127 keylog, 20 characters on 4 rows
+// Gaps of 6 px, 4 between CAPS and WORD, which belong together.
+extern const unsigned char font[];
+extern uint8_t             oled_buffer[];
+
+#    define FRAME_WIDTH 32 // portrait: 32 px across, one byte per 8 px down
+#    define FRAME_HEIGHT 128
+static uint8_t frame[FRAME_HEIGHT / 8 * FRAME_WIDTH];
+
+static void frame_pixel(uint8_t x, uint8_t y, bool on) {
+    if (x >= FRAME_WIDTH || y >= FRAME_HEIGHT) {
+        return;
+    }
+    uint8_t *byte = &frame[(y / 8) * FRAME_WIDTH + x];
+    uint8_t  bit  = 1 << (y % 8);
+    *byte         = on ? *byte | bit : *byte & ~bit;
+}
+
+// One 6x8 font cell with its top-left corner at (x, y). Every pixel of the
+// cell is written, so inverted text shows on a lit background.
+static void frame_glyph(uint8_t x, uint8_t y, uint8_t c, bool invert) {
+    for (uint8_t col = 0; col < 6; col++) {
+        uint8_t bits = pgm_read_byte(&font[c * 6 + col]);
+        if (invert) {
+            bits = ~bits;
+        }
+        for (uint8_t row = 0; row < 8; row++) {
+            frame_pixel(x + col, y + row, bits & (1 << row));
+        }
+    }
+}
+
+static void frame_text(uint8_t x, uint8_t y, const char *text, bool invert) {
+    for (; *text; text++, x += 6) {
+        frame_glyph(x, y, (uint8_t)*text, invert);
+    }
+}
+
+// Miryoku's seal (miryoku-roa-32.png from the Miryoku repository), 30x30,
+// in 8 px bands as in the font, bit 0 at the top. Same picture as the
+// Lily58's glyphs.
+static const uint8_t PROGMEM miryoku_logo[4][30] = {
+    {0xff, 0xff, 0x03, 0x03, 0xf3, 0xf3, 0x33, 0x33, 0xf3, 0xf3, 0x33, 0x33, 0xf3, 0xf3, 0x03, 0x03, 0xf3, 0xf3, 0xc3, 0xc3, 0xf3, 0xf3, 0xc3, 0xc3, 0xf3, 0xf3, 0x03, 0x03, 0xff, 0xff},
+    {0xff, 0xff, 0x00, 0x00, 0x3f, 0x3f, 0x33, 0x33, 0xff, 0xff, 0x33, 0x33, 0x3f, 0x3f, 0x00, 0x00, 0x3c, 0x3c, 0x30, 0x30, 0xff, 0xff, 0x30, 0x30, 0x3c, 0x3c, 0x00, 0x00, 0xff, 0xff},
+    {0xff, 0xff, 0x00, 0x00, 0xff, 0xff, 0x03, 0x03, 0xff, 0xff, 0x33, 0x33, 0x3f, 0x3f, 0x00, 0x00, 0xff, 0xff, 0x03, 0x03, 0xff, 0xff, 0x03, 0x03, 0xff, 0xff, 0x00, 0x00, 0xff, 0xff},
+    {0x3f, 0x3f, 0x30, 0x30, 0x33, 0x33, 0x30, 0x30, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0x33, 0x30, 0x30, 0x33, 0x33, 0x30, 0x30, 0x33, 0x33, 0x30, 0x30, 0x3f, 0x3f},
+};
+#    define LOGO_SIZE 30
+
+// Weak: the keymap names its layers. NULL shows the logo.
+__attribute__((weak)) const char *oled_layer_name_user(uint8_t layer) {
+    return NULL;
+}
+
+static void frame_layer(uint8_t layer) {
+    const char *name = oled_layer_name_user(layer);
+    if (name == NULL) {
+        for (uint8_t band = 0; band < 4; band++) {
+            for (uint8_t x = 0; x < LOGO_SIZE; x++) {
+                uint8_t bits = pgm_read_byte(&miryoku_logo[band][x]);
+                for (uint8_t row = 0; row < 8; row++) {
+                    if (bits & (1 << row)) {
+                        frame_pixel(x, band * 8 + row, true);
+                    }
+                }
+            }
+        }
+        return;
+    }
+    // A lit block where the logo is, the name centred in it.
+    for (uint8_t y = 0; y < LOGO_SIZE; y++) {
+        for (uint8_t x = 0; x < LOGO_SIZE; x++) {
+            frame_pixel(x, y, true);
+        }
+    }
+    uint8_t len = strlen(name);
+    frame_text((LOGO_SIZE - len * 6 + 1) / 2, (LOGO_SIZE - 7) / 2, name, true);
+}
+
+// Two 2x2 icons with a filler glyph between them, the pair 16 px tall.
+static void frame_icon_pair(uint8_t y, const uint8_t left[4], const uint8_t right[4], bool left_on, bool right_on) {
+    uint8_t filler = left_on && right_on ? 0xcb : left_on ? 0xc7 : right_on ? 0xc9 : 0xc5;
+    for (uint8_t row = 0; row < 2; row++) {
+        frame_glyph(0, y + row * 8, left[row * 2], false);
+        frame_glyph(6, y + row * 8, left[row * 2 + 1], false);
+        frame_glyph(12, y + row * 8, filler + row, false);
+        frame_glyph(18, y + row * 8, right[row * 2], false);
+        frame_glyph(24, y + row * 8, right[row * 2 + 1], false);
+    }
+}
+
+static void frame_mod_icons(uint8_t y, uint8_t modifiers) {
+    static const uint8_t gui_off[]   = {0x85, 0x86, 0xa5, 0xa6};
+    static const uint8_t gui_on[]    = {0x8d, 0x8e, 0xad, 0xae};
+    static const uint8_t alt_off[]   = {0x87, 0x88, 0xa7, 0xa8};
+    static const uint8_t alt_on[]    = {0x8f, 0x90, 0xaf, 0xb0};
+    static const uint8_t ctrl_off[]  = {0x89, 0x8a, 0xa9, 0xaa};
+    static const uint8_t ctrl_on[]   = {0x91, 0x92, 0xb1, 0xb2};
+    static const uint8_t shift_off[] = {0x8b, 0x8c, 0xab, 0xac};
+    static const uint8_t shift_on[]  = {0xcd, 0xce, 0xcf, 0xd0};
+
+    bool gui   = modifiers & MOD_MASK_GUI;
+    bool alt   = modifiers & MOD_MASK_ALT;
+    bool ctrl  = modifiers & MOD_MASK_CTRL;
+    bool shift = modifiers & MOD_MASK_SHIFT;
+
+    frame_icon_pair(y, gui ? gui_on : gui_off, alt ? alt_on : alt_off, gui, alt);
+    frame_icon_pair(y + 16, ctrl ? ctrl_on : ctrl_off, shift ? shift_on : shift_off, ctrl, shift);
+}
+
+static void render_status_miryoku(void) {
+    memset(frame, 0, sizeof(frame));
+
+    frame_layer(get_highest_layer(layer_state));
+    // The icon glyphs leave their top pixel row empty, so ink starts at 36.
+    frame_mod_icons(35, get_mods() | get_oneshot_mods() | get_speculative_mods());
+    frame_text(0, 72, "CAPS ", host_keyboard_led_state().caps_lock);
+    frame_text(0, 83, "WORD ", is_caps_word_on());
+
+    if (timer_elapsed32(keylog_written_at) > KEYLOG_CLEAR_MS) {
+        memset(keylog, ' ', KEYLOG_LEN);
+    }
+    char line[6] = {0};
+    for (uint8_t row = 0; row < KEYLOG_LEN / 5; row++) {
+        memcpy(line, keylog + row * 5, 5);
+        frame_text(0, 96 + row * 8, line, false);
+    }
+
+    for (uint16_t i = 0; i < sizeof(frame); i++) {
+        oled_write_raw_byte(frame[i], i);
+    }
+}
+#endif
+
 // Rows: 0-2 layer icon, 4-5 GUI/Alt, 6-7 Ctrl/Shift, 9 CAPS, 10 WORD,
 // 12-15 keylog. 3, 8 and 11 are spacers.
 static void render_status(void) {
@@ -378,9 +514,14 @@ static void render_status(void) {
         return;
     }
 
+#ifdef SOFLECAT_OLED_MIRYOKU
+    render_status_miryoku();
+    return;
+#endif
+
     uint8_t mods = get_mods() | get_oneshot_mods() | get_speculative_mods();
 
-    render_layer_icon(get_highest_layer(layer_state | default_layer_state));
+    render_layer_icon(get_highest_layer(layer_state));
 
     oled_set_cursor(0, 3);
     oled_write_P(PSTR("     "), false);

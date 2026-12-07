@@ -4,6 +4,9 @@
 // The board settings (split, OLEDs, RGB) come from ../../config.h.
 #pragma once
 
+// Miryoku's status screen on the master OLED (soflecat.c).
+#define SOFLECAT_OLED_MIRYOKU
+
 // Home row mods, as in the default keymap and the Lily58. See keymap.c for
 // the per-key exceptions; each modifier's term is adjustable at runtime and
 // stored in the user EEPROM block below.

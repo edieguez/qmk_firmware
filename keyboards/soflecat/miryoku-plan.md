@@ -10,7 +10,7 @@ building. Positions are matrix `[row,col]`, as in `CLAUDE.md`.
 - **Done and committed:** step 3, the Lily58's macOS layout plus the default Sofle
   keymap's keys around it (`1b454adeb5`, home row order `95f3a9a14f`). The home row
   order isn't tested on the board yet.
-- **Done, not yet flashed:** step 4, knob actions per layer.
+- **Done, not yet tested on the board:** steps 4–8.
 - Still to do: see "Pending".
 - The Mac's input source is **U.S. International – PC** (checked 2026-12-06): `` ` `` `~`
   `'` `"` `^` are dead keys.
@@ -62,9 +62,8 @@ One step at a time: implement, compile, flash, test, commit.
    - Spanish as on the Lily58: hold Right Option (X or `.`) + N, Y, `/`, 1 for ñ ü ¿ ¡.
      The Mac layout's Option keys are Mac-style (Option+N dead, Option+Y ¥, Option+/ ÷),
      so the keymap sends `~`+n, `"`+u and Option+Shift+/; Option+1 is ¡ natively.
-   - Home row mods switched to Miryoku's default order, Cmd Opt Ctrl Shift from the pinky
-     (the Lily58 keeps Ctrl Opt Cmd Shift). The Shift/Cmd tuning follows the modifiers to
-     A and `;`; Adjust's term selectors on A S D F follow the new order.
+   - Home row mods switched to Miryoku's default order, then to Option Ctrl Cmd Shift
+     (step 8).
    - Mouse layer added on the Tab thumb `4,4` (`MOU_TAB`): Miryoku's vi Mouse layer with the
      Lily58's dead left-hand keys, and Miryoku's mouse-key speed settings. Not on the Lily58.
    - Backspace thumb: tap, then hold to auto-repeat, as in the earlier layouts (the
@@ -85,6 +84,23 @@ One step at a time: implement, compile, flash, test, commit.
    (`GLB_ADJ`, `LT(_ADJUST, KC_F24)`; the tap is replaced by the Globe consumer usage,
    F24 is never sent, macros skip it). Permissive Hold on it, so an Adjust key pressed
    and released while it's held counts without waiting the tapping term.
+7. **Status screen and layer lights** — done, to be tested.
+   - Master OLED (`render_status_miryoku()` in `soflecat.c`, on with
+     `SOFLECAT_OLED_MIRYOKU` in the keymap's `config.h`): Miryoku's logo on Base (30x30,
+     the Lily58's glyphs as a bitmap), or the held layer's name centred on a lit block
+     of the same size (`oled_layer_name_user()` in the keymap); Cmd/Alt and Ctrl/Shift
+     icons; CAPS, WORD; a 20-character keylog on 4 rows. Composed pixel by pixel, so
+     the gaps are even: 6 px between blocks, 4 between CAPS and WORD. The default
+     keymap's screen is unchanged (its `.uf2` is byte-identical to before the Miryoku
+     work).
+   - RGB: the keys that do something on the held layer lit, one colour per layer (Nav
+     cyan, Mouse yellow, Media magenta, Num blue, Sym purple, Fun green, Adjust orange),
+     the rest dark; Adjust keeps the running effect around its keys.
+8. **Home row mods Option Ctrl Cmd Shift** from the pinky — done, to be tested. The
+   default Sofle keymap's order (replaces Miryoku's, step 3). The Shift/Cmd tuning is
+   back on F J D K, Adjust's selectors on A S D F are Alt/Ctrl/Cmd/Shift again, and the
+   layers' plain mods follow. `;` sends Left Option, so Right Option stays the Spanish
+   key on X and `.` only.
 
 ## Pending
 
@@ -93,10 +109,8 @@ One step at a time: implement, compile, flash, test, commit.
    Screenshot `9,1`, Globe/Adjust `9,0`). Option A below is dropped.
 3. ~~Adjust folded into Media and Fun~~ — dropped 2026-12-06: Adjust stays its own layer,
    held on `9,0`. The Media extras and the Media/Fun knob proposals below don't apply.
-4. **Layer lights** — the default keymap's overlay (only the keys that do something on
-   the held layer lit) isn't in this keymap.
-5. **Miryoku logo on Base** on the master OLED, as on the Lily58; Base still shows the
-   Sofle icon.
+4. ~~Layer lights~~ — done (step 7).
+5. ~~Miryoku logo on Base~~ — done (step 7).
 6. **Shift+Enter and Option+Backspace on Nav's thumbs** — optional, the old Lower keys.
 7. **Make Miryoku the only Sofle keymap**: drop `keymaps/default`, rewrite
    `cheatsheet.md` for this layout.
@@ -114,15 +128,15 @@ features.
 ```text
 │ Esc │  1  │  2  │  3  │  4  │  5  │             │  6  │  7  │  8  │  9  │  0  │  -  │
 │ Tab │  Q  │  W  │  E  │  R  │  T  │             │  Y  │  U  │  I  │  O  │  P  │  \  │
-│CW/Cp│A/Cmd│S/Opt│D/Ctl│F/Sft│  G  │             │  H  │J/Sft│K/Ctl│L/Opt│;/Cmd│  '  │
+│CW/Cp│A/Opt│S/Ctl│D/Cmd│F/Sft│  G  │             │  H  │J/Sft│K/Cmd│L/Ctl│;/Opt│  '  │
 │  [  │  Z  │X/ROp│  C  │  V  │  B  │Mute │ │Play │  N  │  M  │  ,  │./ROp│  /  │  ]  │
             │Mac1 │Shot │Esc/ │Spc/ │Tab/ │ │Ent/ │Bsp/ │Del/ │Globe│Mac2 │
             │     │     │Media│ Nav │Mouse│ │ Sym │ Num │ Fun │     │     │
 ```
 
 - Miryoku's thumbs on the same positions as on the Lily.
-- Home row mods in Miryoku's default order, Cmd Opt Ctrl Shift from the pinky (chosen
-  2026-12-06; the Lily's macOS keymap swaps Cmd and Ctrl).
+- Home row mods Option Ctrl Cmd Shift from the pinky (chosen 2026-12-06, the default
+  Sofle keymap's order).
 - Traditional QWERTY: `;` on the home row and `'` on the outer column, as on the Lily.
   Plain Miryoku has `'` on the home row.
 - Number row, outer columns, `2,0` Caps tap dance and knob clicks as in the default
@@ -164,7 +178,7 @@ Features of the default keymap (and the Lily58) that plain Miryoku lacks:
 
 | # | Feature | Fit in Miryoku |
 | --- | --- | --- |
-| 1 | Tap-hold tuning: Chordal Hold; Permissive Hold, Flow Tap exemption and Speculative Hold on Shift/Cmd; +150 ms on those | Follows the modifiers: F J (Shift) and A ; (Cmd) |
+| 1 | Tap-hold tuning: Chordal Hold; Permissive Hold, Flow Tap exemption and Speculative Hold on Shift/Cmd; +150 ms on those | F J (Shift) and D K (Cmd) |
 | 2 | Tapping term per modifier, set with the knob and saved to EEPROM | Media + right knob; the EEPROM block can stay as is |
 | 3 | Two recorded macro slots | Outer thumbs |
 | 4 | Caps Word / Caps Lock tap dance | `2,0`; Miryoku's Caps Word on Nav stays too |
