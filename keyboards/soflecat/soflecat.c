@@ -349,7 +349,7 @@ static void render_mod_icons_ctrl_shift(uint8_t modifiers) {
 // evenly, so the screen is composed pixel by pixel in `frame` and copied to
 // the driver's buffer; oled_write_raw_byte() only marks what changed.
 // Pixels from the top (ink):
-//   0-29   Miryoku logo, or the held layer's icon on a lit block the same size
+//   0-29   Miryoku logo, or the held layer's icon in the same seal style
 //   40-85  three icon pairs, 2 px apart: Cmd/Alt, Ctrl/Shift, Caps Lock/Caps Word
 //   96-127 keylog, 20 characters on 4 rows
 // Gaps of 10 px between the blocks.
@@ -403,8 +403,8 @@ static const uint8_t PROGMEM miryoku_logo[4][30] = {
 // Layer icons in the seal's design: Miryoku's logo is a 15x15 grid of 2 px
 // cells, a one-cell border, a one-cell margin and an 11x11 drawing with
 // one-cell strokes. Each icon is that drawing, one row per entry, the
-// leftmost cell in bit 10. A held layer shows it on a lit block the size of
-// the logo, so it stands out from Base's seal.
+// leftmost cell in bit 10, shown like the seal: border and drawing lit on
+// black.
 #    define ICON_CELLS 11
 static const uint16_t PROGMEM layer_icons[OLED_LAYER_ICON_COUNT][ICON_CELLS] = {
     [OLED_LAYER_ICON_NAV] = { // four arrows
@@ -520,11 +520,14 @@ static void frame_layer(uint8_t layer) {
         }
         return;
     }
-    // The lit block, then the drawing in dark cells where the seal has its
-    // strokes (cells 2-12, pixels 4-25).
-    for (uint8_t y = 0; y < LOGO_SIZE; y++) {
-        for (uint8_t x = 0; x < LOGO_SIZE; x++) {
-            frame_pixel(x, y, true);
+    // Drawn like the seal itself: the two-pixel border and the drawing in
+    // lit cells on black (cells 2-12, pixels 4-25).
+    for (uint8_t i = 0; i < LOGO_SIZE; i++) {
+        for (uint8_t t = 0; t < 2; t++) {
+            frame_pixel(i, t, true);
+            frame_pixel(i, LOGO_SIZE - 1 - t, true);
+            frame_pixel(t, i, true);
+            frame_pixel(LOGO_SIZE - 1 - t, i, true);
         }
     }
     for (uint8_t cy = 0; cy < ICON_CELLS; cy++) {
@@ -532,7 +535,7 @@ static void frame_layer(uint8_t layer) {
         for (uint8_t cx = 0; cx < ICON_CELLS; cx++) {
             if (bits & (1 << (ICON_CELLS - 1 - cx))) {
                 for (uint8_t d = 0; d < 4; d++) {
-                    frame_pixel(4 + cx * 2 + (d & 1), 4 + cy * 2 + (d >> 1), false);
+                    frame_pixel(4 + cx * 2 + (d & 1), 4 + cy * 2 + (d >> 1), true);
                 }
             }
         }

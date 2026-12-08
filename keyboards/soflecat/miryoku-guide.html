@@ -171,7 +171,7 @@
     <div style="flex:1;min-width:300px">
       <h3 style="margin-top:0">Left screen</h3>
       <ul>
-        <li>Miryoku's seal on Base; when a layer is held, its icon on a lit block the same size, drawn on the seal's grid: arrows (Nav), a mouse, play/pause (Media), 123/456 (Num), {*}/+!% (Sym), F1/F2 (Fun), sliders (Adjust). The tabs above use them.</li>
+        <li>Miryoku's seal on Base; when a layer is held, its icon drawn as a seal of the same size and grid: arrows (Nav), a mouse, play/pause (Media), 123/456 (Num), {*}/+!% (Sym), F1/F2 (Fun), sliders (Adjust). The tabs above use them.</li>
         <li>Modifier icons (Cmd, Option, Ctrl, Shift) light while held.</li>
         <li>Caps Lock (⇪) and Caps Word (AB) icons, in the same shapes, light when on.</li>
         <li>The last 20 typed characters, cleared after 30 s idle and paused while a macro records.</li>
@@ -404,7 +404,7 @@ function spanish() {
   box.appendChild(c);
 }
 
-// The seal (Base) or a layer's icon on a lit block, from the firmware's
+// The seal (Base) or a layer's icon in the seal's style, from the firmware's
 // bitmaps; s = pixels per OLED pixel.
 function drawSeal(g, id, ox, oy, s) {
   g.fillStyle = '#000'; g.fillRect(ox, oy, 30 * s, 30 * s);
@@ -416,8 +416,9 @@ function drawSeal(g, id, ox, oy, s) {
     }));
     return;
   }
-  g.fillStyle = '#fff'; g.fillRect(ox, oy, 30 * s, 30 * s);
-  g.fillStyle = '#000';
+  g.fillStyle = '#fff';
+  g.fillRect(ox, oy, 30 * s, 2 * s); g.fillRect(ox, oy + 28 * s, 30 * s, 2 * s);
+  g.fillRect(ox, oy, 2 * s, 30 * s); g.fillRect(ox + 28 * s, oy, 2 * s, 30 * s);
   icon.forEach((row, cy) => [...row].forEach((c, cx) => { if (c === '1') g.fillRect(ox + (4 + cx * 2) * s, oy + (4 + cy * 2) * s, 2 * s, 2 * s); }));
 }
 // OLED approximation: logo or layer icon, mod and caps icons, keylog
