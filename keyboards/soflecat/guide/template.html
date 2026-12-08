@@ -25,6 +25,7 @@
 
   .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
   .tab { border: 1px solid var(--line); background: var(--panel2); color: var(--text); border-radius: 999px; padding: 6px 14px; cursor: pointer; font: inherit; display: flex; align-items: center; gap: 8px; }
+  .tab .ticon { width: 22px; height: 22px; image-rendering: pixelated; border-radius: 3px; box-shadow: 0 0 0 2px var(--c); }
   .tab .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
   .tab .n { color: var(--muted); font-size: 12px; }
   .tab.active { background: var(--c); color: #111; border-color: var(--c); }
@@ -170,7 +171,7 @@
     <div style="flex:1;min-width:300px">
       <h3 style="margin-top:0">Left screen</h3>
       <ul>
-        <li>Miryoku's seal on Base; when a layer is held, its name on a lit block the same size.</li>
+        <li>Miryoku's seal on Base; when a layer is held, its icon on a lit block the same size, drawn on the seal's grid: arrows (Nav), a mouse, play/pause (Media), 123/456 (Num), {*}/+!% (Sym), F1/F2 (Fun), sliders (Adjust). The tabs above use them.</li>
         <li>Modifier icons (Cmd, Option, Ctrl, Shift) light while held.</li>
         <li>Caps Lock (⇪) and Caps Word (AB) icons, in the same shapes, light when on.</li>
         <li>The last 20 typed characters, cleared after 30 s idle and paused while a macro records.</li>
@@ -262,7 +263,8 @@ function buildTabs() {
   order.forEach((id, n) => {
     const b = document.createElement('button');
     b.className = 'tab'; b.style.setProperty('--c', LAYERS[id].color);
-    b.innerHTML = `<span class="dot"></span>${LAYERS[id].name}<span class="n">${n + 1}</span>`;
+    b.innerHTML = `<canvas width="30" height="30" class="ticon"></canvas>${LAYERS[id].name}<span class="n">${n + 1}</span>`;
+    drawSeal(b.querySelector('canvas').getContext('2d'), id, 0, 0, 1);
     b.onclick = () => show(id);
     b.dataset.id = id;
     tabs.appendChild(b);
@@ -402,22 +404,30 @@ function spanish() {
   box.appendChild(c);
 }
 
-// OLED approximation: logo or layer block, icons, CAPS/WORD, keylog
+// The seal (Base) or a layer's icon on a lit block, from the firmware's
+// bitmaps; s = pixels per OLED pixel.
+function drawSeal(g, id, ox, oy, s) {
+  g.fillStyle = '#000'; g.fillRect(ox, oy, 30 * s, 30 * s);
+  const icon = DATA.icons[id];
+  if (!icon) {
+    g.fillStyle = '#fff';
+    DATA.logo.forEach((band, b) => band.forEach((bits, x) => {
+      for (let r = 0; r < 8; r++) if (bits >> r & 1) g.fillRect(ox + x * s, oy + (b * 8 + r) * s, s, s);
+    }));
+    return;
+  }
+  g.fillStyle = '#fff'; g.fillRect(ox, oy, 30 * s, 30 * s);
+  g.fillStyle = '#000';
+  icon.forEach((row, cy) => [...row].forEach((c, cx) => { if (c === '1') g.fillRect(ox + (4 + cx * 2) * s, oy + (4 + cy * 2) * s, 2 * s, 2 * s); }));
+}
+// OLED approximation: logo or layer icon, mod and caps icons, keylog
 let oledState = { mods: { cmd: false, opt: false, ctrl: false, shift: false }, caps: false, word: false, log: 'hola señor qmk' };
 function drawOled() {
   const cv = $('#oled'), g = cv.getContext('2d');
   g.fillStyle = '#000'; g.fillRect(0, 0, 32, 128);
   g.fillStyle = '#fff';
-  if (current === 'base') {
-    g.fillRect(0, 0, 30, 30); g.fillStyle = '#000'; g.fillRect(2, 2, 26, 26); g.fillStyle = '#fff';
-    // simplified seal: a few strokes
-    [[4,4,10,2],[4,4,2,10],[16,4,10,2],[20,4,2,22],[4,12,10,2],[8,12,2,14],[4,22,10,2],[14,16,12,2],[14,22,12,2]].forEach(r => g.fillRect(...r));
-  } else {
-    g.fillRect(0, 0, 30, 30);
-    g.fillStyle = '#000'; g.font = 'bold 8px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(LAYERS[current].name.toUpperCase().slice(0, 5), 15, 15.5);
-    g.fillStyle = '#fff';
-  }
+  drawSeal(g, current, 0, 0, 1);
+  g.fillStyle = '#fff';
   const icon = (x, y, on, ch) => {
     g.strokeStyle = '#fff'; g.lineWidth = 1;
     if (on) { g.fillStyle = '#fff'; g.fillRect(x, y, 13, 13); g.fillStyle = '#000'; }

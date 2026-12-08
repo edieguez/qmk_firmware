@@ -349,7 +349,7 @@ static void render_mod_icons_ctrl_shift(uint8_t modifiers) {
 // evenly, so the screen is composed pixel by pixel in `frame` and copied to
 // the driver's buffer; oled_write_raw_byte() only marks what changed.
 // Pixels from the top (ink):
-//   0-29   Miryoku logo, or the layer name on a lit block the same size
+//   0-29   Miryoku logo, or the held layer's icon on a lit block the same size
 //   40-85  three icon pairs, 2 px apart: Cmd/Alt, Ctrl/Shift, Caps Lock/Caps Word
 //   96-127 keylog, 20 characters on 4 rows
 // Gaps of 10 px between the blocks.
@@ -400,14 +400,114 @@ static const uint8_t PROGMEM miryoku_logo[4][30] = {
 };
 #    define LOGO_SIZE 30
 
-// Weak: the keymap names its layers. NULL shows the logo.
-__attribute__((weak)) const char *oled_layer_name_user(uint8_t layer) {
-    return NULL;
+// Layer icons in the seal's design: Miryoku's logo is a 15x15 grid of 2 px
+// cells, a one-cell border, a one-cell margin and an 11x11 drawing with
+// one-cell strokes. Each icon is that drawing, one row per entry, the
+// leftmost cell in bit 10. A held layer shows it on a lit block the size of
+// the logo, so it stands out from Base's seal.
+#    define ICON_CELLS 11
+static const uint16_t PROGMEM layer_icons[OLED_LAYER_ICON_COUNT][ICON_CELLS] = {
+    [OLED_LAYER_ICON_NAV] = { // four arrows
+        0b00000100000, // .....#.....
+        0b00001110000, // ....###....
+        0b00010101000, // ...#.#.#...
+        0b00000100000, // .....#.....
+        0b01000100010, // .#...#...#.
+        0b11111111111, // ###########
+        0b01000100010, // .#...#...#.
+        0b00000100000, // .....#.....
+        0b00010101000, // ...#.#.#...
+        0b00001110000, // ....###....
+        0b00000100000, // .....#.....
+    },
+    [OLED_LAYER_ICON_MOUSE] = { // a mouse
+        0b00011111000, // ...#####...
+        0b00100100100, // ..#..#..#..
+        0b01000100010, // .#...#...#.
+        0b01000100010, // .#...#...#.
+        0b01111111110, // .#########.
+        0b01000000010, // .#.......#.
+        0b01000000010, // .#.......#.
+        0b01000000010, // .#.......#.
+        0b01000000010, // .#.......#.
+        0b00100000100, // ..#.....#..
+        0b00011111000, // ...#####...
+    },
+    [OLED_LAYER_ICON_MEDIA] = { // play/pause
+        0b10000000101, // #.......#.#
+        0b11000000101, // ##......#.#
+        0b11100000101, // ###.....#.#
+        0b11110000101, // ####....#.#
+        0b11111000101, // #####...#.#
+        0b11111100101, // ######..#.#
+        0b11111000101, // #####...#.#
+        0b11110000101, // ####....#.#
+        0b11100000101, // ###.....#.#
+        0b11000000101, // ##......#.#
+        0b10000000101, // #.......#.#
+    },
+    [OLED_LAYER_ICON_NUM] = { // 1 2 3 over 4 5 6
+        0b01001110111, // .#..###.###
+        0b11000010001, // ##....#...#
+        0b01001110111, // .#..###.###
+        0b01001000001, // .#..#.....#
+        0b11101110111, // ###.###.###
+        0b00000000000, // ...........
+        0b10101110111, // #.#.###.###
+        0b10101000100, // #.#.#...#..
+        0b11101110111, // ###.###.###
+        0b00100010101, // ..#...#.#.#
+        0b00101110111, // ..#.###.###
+    },
+    [OLED_LAYER_ICON_SYM] = { // { * } over + ! %
+        0b01101010110, // .##.#.#.##.
+        0b01000100010, // .#...#...#.
+        0b11001110011, // ##..###..##
+        0b01000100010, // .#...#...#.
+        0b01101010110, // .##.#.#.##.
+        0b00000000000, // ...........
+        0b00000100101, // .....#..#.#
+        0b01000100001, // .#...#....#
+        0b11100100010, // ###..#...#.
+        0b01000000010, // .#.......#.
+        0b00000100101, // .....#..#.#
+    },
+    [OLED_LAYER_ICON_FUN] = { // F1 over F2
+        0b00111001000, // ..###..#...
+        0b00100011000, // ..#...##...
+        0b00110001000, // ..##...#...
+        0b00100001000, // ..#....#...
+        0b00100011100, // ..#...###..
+        0b00000000000, // ...........
+        0b00111011100, // ..###.###..
+        0b00100000100, // ..#.....#..
+        0b00110011100, // ..##..###..
+        0b00100010000, // ..#...#....
+        0b00100011100, // ..#...###..
+    },
+    [OLED_LAYER_ICON_ADJUST] = { // three sliders
+        0b01000100010, // .#...#...#.
+        0b01000100111, // .#...#..###
+        0b11100100010, // ###..#...#.
+        0b01000100010, // .#...#...#.
+        0b01000100010, // .#...#...#.
+        0b01001110010, // .#..###..#.
+        0b01000100010, // .#...#...#.
+        0b01000100010, // .#...#...#.
+        0b01000100010, // .#...#...#.
+        0b01000100111, // .#...#..###
+        0b01000100010, // .#...#...#.
+    },
+};
+
+// Weak: the keymap maps its layers to icons.
+__attribute__((weak)) oled_layer_icon_t oled_layer_icon_user(uint8_t layer) {
+    return OLED_LAYER_ICON_LOGO;
 }
 
 static void frame_layer(uint8_t layer) {
-    const char *name = oled_layer_name_user(layer);
-    if (name == NULL) {
+    oled_layer_icon_t icon = oled_layer_icon_user(layer);
+    if (icon == OLED_LAYER_ICON_LOGO || icon >= OLED_LAYER_ICON_COUNT) {
         for (uint8_t band = 0; band < 4; band++) {
             for (uint8_t x = 0; x < LOGO_SIZE; x++) {
                 uint8_t bits = pgm_read_byte(&miryoku_logo[band][x]);
@@ -420,14 +520,23 @@ static void frame_layer(uint8_t layer) {
         }
         return;
     }
-    // A lit block where the logo is, the name centred in it.
+    // The lit block, then the drawing in dark cells where the seal has its
+    // strokes (cells 2-12, pixels 4-25).
     for (uint8_t y = 0; y < LOGO_SIZE; y++) {
         for (uint8_t x = 0; x < LOGO_SIZE; x++) {
             frame_pixel(x, y, true);
         }
     }
-    uint8_t len = strlen(name);
-    frame_text((LOGO_SIZE - len * 6 + 1) / 2, (LOGO_SIZE - 7) / 2, name, true);
+    for (uint8_t cy = 0; cy < ICON_CELLS; cy++) {
+        uint16_t bits = pgm_read_word(&layer_icons[icon][cy]);
+        for (uint8_t cx = 0; cx < ICON_CELLS; cx++) {
+            if (bits & (1 << (ICON_CELLS - 1 - cx))) {
+                for (uint8_t d = 0; d < 4; d++) {
+                    frame_pixel(4 + cx * 2 + (d & 1), 4 + cy * 2 + (d >> 1), false);
+                }
+            }
+        }
+    }
 }
 
 // Two 2x2 icons with a filler glyph between them, the pair 16 px tall.

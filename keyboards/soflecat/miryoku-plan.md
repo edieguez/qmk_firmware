@@ -126,6 +126,12 @@ One step at a time: implement, compile, flash, test, commit.
     arrow over a bar) and Caps Word (AB over an underline) are an icon pair in the
     Ctrl/Shift icons' shapes instead of the CAPS and WORD text; lit when on. The
     blocks are re-spaced: logo 0–29, three icon pairs 40–85, keylog 96–127.
+14. **Layer icons** — done, to be tested. A held layer shows an icon instead of its
+    name, on the lit block the size of the logo, drawn on the seal's grid (15×15 cells
+    of 2 px, 11×11 drawing, one-cell strokes): four arrows (Nav), a mouse, play/pause
+    (Media), 123/456 (Num), `{*}`/`+!%` (Sym), F1/F2 (Fun), three sliders (Adjust). The
+    keymap maps layers to icons with `oled_layer_icon_user()`; the bitmaps are in
+    `soflecat.c`. The guide's tabs and screen mock-up draw the same bitmaps.
 
 ## Pending
 

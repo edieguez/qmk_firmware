@@ -952,17 +952,19 @@ const uint16_t PROGMEM encoder_map[][NUM_ENCODERS][NUM_DIRECTIONS] = {
 #endif
 
 #ifdef OLED_ENABLE
-// The layer name on the master OLED's Miryoku status screen (soflecat.c,
-// SOFLECAT_OLED_MIRYOKU in config.h): 5 characters at most; Base shows the
-// Miryoku logo.
-const char *oled_layer_name_user(uint8_t layer) {
-    static const char *const names[] = {
-        [_NAV] = "NAV", [_MOUSE] = "MOUSE", [_NUM] = "NUM", [_MEDIA] = "MEDIA", [_SYM] = "SYM", [_FUN] = "FUN", [_ADJUST] = "ADJ",
-    };
-    if (layer >= ARRAY_SIZE(names)) {
-        return NULL;
+// The held layer's icon on the master OLED's Miryoku status screen
+// (soflecat.c, SOFLECAT_OLED_MIRYOKU in config.h); Base shows the logo.
+oled_layer_icon_t oled_layer_icon_user(uint8_t layer) {
+    switch (layer) {
+        case _NAV:    return OLED_LAYER_ICON_NAV;
+        case _MOUSE:  return OLED_LAYER_ICON_MOUSE;
+        case _MEDIA:  return OLED_LAYER_ICON_MEDIA;
+        case _NUM:    return OLED_LAYER_ICON_NUM;
+        case _SYM:    return OLED_LAYER_ICON_SYM;
+        case _FUN:    return OLED_LAYER_ICON_FUN;
+        case _ADJUST: return OLED_LAYER_ICON_ADJUST;
+        default:      return OLED_LAYER_ICON_LOGO;
     }
-    return names[layer]; // NULL for Base
 }
 #endif
 

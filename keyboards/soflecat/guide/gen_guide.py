@@ -182,12 +182,23 @@ functional = [
 for f in functional:
     f['ways'] = [dict(where=w, note=n) if isinstance(w, list) else dict(text=w) for w, n in f['ways']]
 
+# The OLED's Miryoku logo and layer icons, from soflecat.c.
+oled_src = open('keyboards/soflecat/soflecat.c').read()
+logo_src = oled_src[oled_src.index('miryoku_logo[4][30] = {'):]
+logo_src = logo_src[:logo_src.index('};')]
+logo = [[int(x, 16) for x in re.findall(r'0x[0-9a-f]{2}', band)] for band in re.findall(r'\{([^{}]*)\}', logo_src)]
+icons = {}
+for name, body in re.findall(r'\[OLED_LAYER_ICON_(\w+)\] = \{[^\n]*\n(.*?)\n    \}', oled_src, re.S):
+    icons[name.lower()] = re.findall(r'0b([01]{11})', body)
+
 data = dict(
     positions=[dict(m=p['matrix'], x=p['x'], y=p['y'], h=p.get('h', 1)) for p in layout],
     keys=M,
     layers=layers,
     exact=exact,
     functional=functional,
+    logo=logo,
+    icons=icons,
 )
 html = open('keyboards/soflecat/guide/template.html').read().replace('/*DATA*/null', json.dumps(data, ensure_ascii=False))
 open('keyboards/soflecat/miryoku-guide.html', 'w').write(html)

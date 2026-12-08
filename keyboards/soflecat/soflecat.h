@@ -27,9 +27,20 @@
 // macro).
 #ifdef OLED_ENABLE
 // With SOFLECAT_OLED_MIRYOKU (the Miryoku keymap's config.h) the master
-// OLED shows Miryoku's status screen: the keymap names the held layer here,
-// at most 5 characters; NULL shows the Miryoku logo.
-const char *oled_layer_name_user(uint8_t layer);
+// OLED shows Miryoku's status screen: the keymap picks the held layer's
+// icon here; OLED_LAYER_ICON_LOGO (Base) shows the Miryoku seal.
+typedef enum {
+    OLED_LAYER_ICON_LOGO,
+    OLED_LAYER_ICON_NAV,
+    OLED_LAYER_ICON_MOUSE,
+    OLED_LAYER_ICON_MEDIA,
+    OLED_LAYER_ICON_NUM,
+    OLED_LAYER_ICON_SYM,
+    OLED_LAYER_ICON_FUN,
+    OLED_LAYER_ICON_ADJUST,
+    OLED_LAYER_ICON_COUNT,
+} oled_layer_icon_t;
+oled_layer_icon_t oled_layer_icon_user(uint8_t layer);
 void oled_show_value(const char *label, uint16_t value);
 void oled_show_message(const char *text);
 void oled_show_message_sticky(const char *text);
