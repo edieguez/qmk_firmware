@@ -122,6 +122,10 @@ One step at a time: implement, compile, flash, test, commit.
     tilde, each with a Space after it (dead keys on U.S. International – PC); it
     replaces Shift+Esc → `~`. `1,0` is `=`, `+` with Shift (Base had no `=`). Option+`'`
     still gives a backtick.
+13. **Caps icons** — done, to be tested. On the Miryoku status screen, Caps Lock (an
+    arrow over a bar) and Caps Word (AB over an underline) are an icon pair in the
+    Ctrl/Shift icons' shapes instead of the CAPS and WORD text; lit when on. The
+    blocks are re-spaced: logo 0–29, three icon pairs 40–85, keylog 96–127.
 
 ## Pending
 

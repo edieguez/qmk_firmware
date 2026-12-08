@@ -350,11 +350,9 @@ static void render_mod_icons_ctrl_shift(uint8_t modifiers) {
 // the driver's buffer; oled_write_raw_byte() only marks what changed.
 // Pixels from the top (ink):
 //   0-29   Miryoku logo, or the layer name on a lit block the same size
-//   36-65  Cmd/Alt and Ctrl/Shift icons
-//   72-78  CAPS (lit: 72-79)
-//   83-89  WORD
+//   40-85  three icon pairs, 2 px apart: Cmd/Alt, Ctrl/Shift, Caps Lock/Caps Word
 //   96-127 keylog, 20 characters on 4 rows
-// Gaps of 6 px, 4 between CAPS and WORD, which belong together.
+// Gaps of 10 px between the blocks.
 extern const unsigned char font[];
 extern uint8_t             oled_buffer[];
 
@@ -463,14 +461,52 @@ static void frame_mod_icons(uint8_t y, uint8_t modifiers) {
     frame_icon_pair(y + 16, ctrl ? ctrl_on : ctrl_off, shift ? shift_on : shift_off, ctrl, shift);
 }
 
+// Caps Lock (an arrow over a bar) and Caps Word (AB over an underline),
+// drawn in the shapes of the Shift and Ctrl icons so the pair matches the
+// modifier pairs; lit (inverted) when on. 12x16 each, two 8 px bands.
+static const uint8_t PROGMEM icon_caps_off[2][12] = {
+    {0x00, 0xf8, 0x04, 0x82, 0xc2, 0xa2, 0x12, 0x0a, 0x12, 0xa2, 0xc2, 0x82},
+    {0x00, 0x1f, 0x20, 0x40, 0x40, 0x4b, 0x4a, 0x4a, 0x4a, 0x4b, 0x40, 0x40},
+};
+static const uint8_t PROGMEM icon_caps_on[2][12] = {
+    {0x00, 0xf8, 0xfc, 0x7e, 0x3e, 0x5e, 0xee, 0xf6, 0xee, 0x5e, 0x3e, 0x7e},
+    {0x00, 0x1f, 0x3f, 0x7f, 0x7f, 0x74, 0x75, 0x75, 0x75, 0x74, 0x7f, 0x7f},
+};
+static const uint8_t PROGMEM icon_word_off[2][12] = {
+    {0x02, 0xe2, 0x52, 0xe2, 0x02, 0x02, 0xf2, 0x52, 0xa2, 0x04, 0xf8, 0x00},
+    {0x40, 0x45, 0x44, 0x45, 0x44, 0x44, 0x45, 0x45, 0x40, 0x20, 0x1f, 0x00},
+};
+static const uint8_t PROGMEM icon_word_on[2][12] = {
+    {0xfe, 0x1e, 0xae, 0x1e, 0xfe, 0xfe, 0x0e, 0xae, 0x5e, 0xfc, 0xf8, 0x00},
+    {0x7f, 0x7a, 0x7b, 0x7a, 0x7b, 0x7b, 0x7a, 0x7a, 0x7f, 0x3f, 0x1f, 0x00},
+};
+
+static void frame_bitmap(uint8_t x, uint8_t y, const uint8_t bmp[2][12]) {
+    for (uint8_t band = 0; band < 2; band++) {
+        for (uint8_t col = 0; col < 12; col++) {
+            uint8_t bits = pgm_read_byte(&bmp[band][col]);
+            for (uint8_t row = 0; row < 8; row++) {
+                frame_pixel(x + col, y + band * 8 + row, bits & (1 << row));
+            }
+        }
+    }
+}
+
+static void frame_caps_icons(uint8_t y, bool caps, bool word) {
+    uint8_t filler = caps && word ? 0xcb : caps ? 0xc7 : word ? 0xc9 : 0xc5;
+    frame_bitmap(0, y, caps ? icon_caps_on : icon_caps_off);
+    frame_glyph(12, y, filler, false);
+    frame_glyph(12, y + 8, filler + 1, false);
+    frame_bitmap(18, y, word ? icon_word_on : icon_word_off);
+}
+
 static void render_status_miryoku(void) {
     memset(frame, 0, sizeof(frame));
 
     frame_layer(get_highest_layer(layer_state));
-    // The icon glyphs leave their top pixel row empty, so ink starts at 36.
-    frame_mod_icons(35, get_mods() | get_oneshot_mods() | get_speculative_mods());
-    frame_text(0, 72, "CAPS ", host_keyboard_led_state().caps_lock);
-    frame_text(0, 83, "WORD ", is_caps_word_on());
+    // The icons leave their top pixel row empty, so ink starts at 40.
+    frame_mod_icons(39, get_mods() | get_oneshot_mods() | get_speculative_mods());
+    frame_caps_icons(71, host_keyboard_led_state().caps_lock, is_caps_word_on());
 
     if (timer_elapsed32(keylog_written_at) > KEYLOG_CLEAR_MS) {
         memset(keylog, ' ', KEYLOG_LEN);

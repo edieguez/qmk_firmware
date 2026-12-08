@@ -172,7 +172,7 @@
       <ul>
         <li>Miryoku's seal on Base; when a layer is held, its name on a lit block the same size.</li>
         <li>Modifier icons (Cmd, Option, Ctrl, Shift) light while held.</li>
-        <li><code>CAPS</code> and <code>WORD</code> light for Caps Lock and Caps Word.</li>
+        <li>Caps Lock (⇪) and Caps Word (AB) icons, in the same shapes, light when on.</li>
         <li>The last 20 typed characters, cleared after 30 s idle and paused while a macro records.</li>
         <li>RGB changes and tapping-term values show briefly in place of it. The right screen is the bongo cat with WPM.</li>
       </ul>
@@ -426,13 +426,13 @@ function drawOled() {
     g.fillStyle = '#fff';
   };
   const m = oledState.mods;
-  icon(1, 36, m.cmd, '⌘'); icon(17, 36, m.opt, '⌥'); icon(1, 52, m.ctrl, '⌃'); icon(17, 52, m.shift, '⇧');
+  icon(1, 40, m.cmd, '⌘'); icon(17, 40, m.opt, '⌥'); icon(1, 56, m.ctrl, '⌃'); icon(17, 56, m.shift, '⇧');
+  icon(1, 72, oledState.caps, '⇪'); icon(17, 72, oledState.word, 'AB');
   const text = (y, s, inv) => {
     if (inv) { g.fillStyle = '#fff'; g.fillRect(0, y, 30, 8); g.fillStyle = '#000'; } else g.fillStyle = '#fff';
     g.font = '7px monospace'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(s, 0, y);
     g.fillStyle = '#fff';
   };
-  text(72, 'CAPS', oledState.caps); text(83, 'WORD', oledState.word);
   const log = oledState.log.slice(-20).padStart(20, ' ');
   for (let r = 0; r < 4; r++) text(96 + r * 8, log.slice(r * 5, r * 5 + 5), false);
 }
