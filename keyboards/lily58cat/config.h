@@ -19,6 +19,5 @@
 #define OLED_FONT_H "keyboards/lily58cat/lib/glcdfont.c"
 #define SPLIT_ACTIVITY_ENABLE // keeps the slave OLED awake while typing on the master
 #define SPLIT_OLED_ENABLE     // both OLEDs sleep and wake together
-#define SPLIT_WPM_ENABLE      // bongocat speed on the slave
 #define OLED_FADE_OUT
 #define OLED_FADE_OUT_INTERVAL 5

@@ -10,23 +10,23 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Build & flash
 
-Two keymaps from one source. `default` is Miryoku with a traditional QWERTY base, for Linux with US International. Miryoku's vi layers (Nav, Num, Sym, Fun, Media), plain mods and AltGr on the holding hand, the rest of the 3x5 block dead on a layer, keys outside Miryoku's 36 transparent. No Mouse/Button layers (mouse keys don't fit), no layer locks, no Boot key. `macos` (added 2026-12-06, not yet tested on a Mac) is the same layout for a Mac whose input source is U.S. International – PC: `keymaps/macos/keymap.c` only defines `LILY58CAT_MACOS` and includes `../default/keymap.c`, and every OS-specific key is a macro in the single `#ifdef LILY58CAT_MACOS` block at the top of it (Ctrl/Cmd swapped on A ; D K and the layers' plain mods, Miryoku MAC clipboard, Cmd+arrows for Home/End, F15/F14 brightness, Cmd+Shift+4 for PrtSc, Globe on `9,1`, a slower Caps Lock release). `keymaps/macos/config.h` includes `../default/config.h`, because only the building keymap's own config is read. The Linux build must stay byte-identical when the macOS block changes: `cmp` the hex. The earlier, pre-Miryoku layouts are in git history (`ea9d3a3439`). `keymaps/default/readme.md` is the user's guide to it, and there is also a visual version published as a claude.ai artifact. Its `config.h` sets `QUICK_TAP_TERM_PER_KEY` for `get_quick_tap_term()` (layer thumbs only, Miryoku's `QUICK_TAP_TERM 0`), guarded by an `#error` in `keymap.c` because a missing define fails silently. The keyboard-level `config.h`, `rules.mk`, `lily58cat.c` and `lib/` are shared.
+Two keymaps from one source. Since 2026-12-09 the layout is the **Sofle's Miryoku layout** (`keyboards/soflecat/keymaps/miryoku`, the source of truth; its `miryoku-guide.html` describes it): traditional QWERTY, Miryoku's vi layers (Nav, Num, Sym, Fun, Media), home row mods Option/Alt, Ctrl, Cmd/Super, Shift from the pinky (the same keycodes on both OSes), Right Alt held on X and `.`, `` ` ~ `` and `= +` on the outer left column, Nav's Shift+Enter and word-delete thumbs, Backspace repeat, Mute/Play on the inner keys, the Sofle's Miryoku status screen. Left out from the Sofle: macros, the Mouse layer, the Adjust layer (fixed tapping terms, underglow from Media) and the knob actions. The Sofle's outer thumbs become Screenshot on `4,1` (a tap dance on macOS, Print Screen on Linux) and Globe on `9,1` (Super on Linux). `default` is for Linux with US International; `macos` is for a Mac whose input source is U.S. International – PC: `keymaps/macos/keymap.c` only defines `LILY58CAT_MACOS` and includes `../default/keymap.c`, and every OS-specific key is a macro in the single `#ifdef LILY58CAT_MACOS` block at the top of it (clipboard, Home/End, brightness, screenshot, Globe/Super, word delete, zoom reset, Emoji/Insert, Mission Control, Launchpad, Lock/Scroll Lock, Pause, Menu), plus the macOS-only code: the screenshot dance, Globe, the Spanish sequences (Linux gets ñ ü ¿ ¡ from AltGr natively) and a slower Caps Lock release. `keymaps/macos/config.h` includes `../default/config.h`, because only the building keymap's own config is read. The earlier layouts are in git history. `keymaps/default/readme.md` is the user's guide. Its `config.h` sets `QUICK_TAP_TERM_PER_KEY` for `get_quick_tap_term()` (layer thumbs except Backspace, Miryoku's `QUICK_TAP_TERM 0`), guarded by an `#error` in `keymap.c` because a missing define fails silently. The keyboard-level `config.h`, `rules.mk`, `lily58cat.c` and `lib/` are shared.
 
 ```bash
 qmk compile -kb lily58cat -km default   # Linux
-qmk compile -kb lily58cat -km macos     # macOS, untested on a Mac so far
+qmk compile -kb lily58cat -km macos     # macOS
 qmk flash   -kb lily58cat -km default   # press reset on the half when avrdude waits; repeat for the other half
 ```
 
 If `qmk flash` waits forever although the bootloader shows up (`1b4f:9205` in `journalctl -k`) and no `ttyACM` appears, the running kernel's modules are missing after a system update (`uname -r` not in `/lib/modules`): `cdc_acm` can't load. Reboot.
 
-No `CONVERT_TO`: this is a real AVR Pro Micro. The user flashes the board themselves. Compile and hand over the command, then wait for their test result. Bootmagic: hold `0,0` (Esc) while plugging in the left half, or `5,0` (`-`) for the right half. There's no `QK_BOOT` key on purpose.
+No `CONVERT_TO`: this is a real AVR Pro Micro. The user flashes the board themselves. Compile and hand over the command, then wait for their test result. Bootmagic: hold `0,0` (`` ` ~ ``) while plugging in the left half, or `5,0` (`-`) for the right half. There's no `QK_BOOT` key on purpose.
 
 ## Flash budget (28,672 B, 97–100% used depending on the compiler)
 
 Every feature has to earn its bytes. Measure before and after each change. `qmk compile` prints the size, and `avr-size .build/lily58cat_default.elf` gives RAM (data+bss, about 1.3 KB of 2.5 KB; the OLED buffer is 512 B of that). Only a few hundred bytes are left, so any new feature has to replace something.
 
-**The size depends on which avr-gcc builds it.** The Miryoku layout measured 28,102 B (570 free) for Linux and 28,144 B (528 free) for macOS on 2026-12-06 with avr-gcc 16.2.0 on the Linux machine, where the old Linux layout measured 27,914 B; with the OLED redesign (layer names, Miryoku logo, keylog moved 2 px, about +210 B) it is 28,312 B (360 free) and 28,354 B (318 free). Older figures, for the old layouts: Measured on 2026-11-15 (the toolchain the user normally builds with): Linux 27,914 B, macOS 28,184 B. Measured on 2026-11-17 on the Mac with Homebrew `avr-gcc@8` 8.5.0 (keg-only; it has to be put on `PATH` with `export PATH="/opt/homebrew/opt/avr-gcc@8/bin:/opt/homebrew/opt/avr-binutils/bin:$PATH"`): Linux 28,562 B (110 free), **macOS 28,834 B, 162 B over, the build fails `check-size`**. Compare sizes only between builds from the same compiler, and don't flash a Lily58 hex from a build that failed the size check.
+**The size depends on which avr-gcc builds it.** With the Sofle layout and the Lily58 logo instead of the bongocat (2026-12-09), measured on the Mac with Homebrew `avr-gcc@8` 8.5.0, the biggest-output compiler: Linux 27,302 B (1,370 free), macOS 27,684 B (988 free); RAM 1.3 KB. That's the build machine now; anything that fits with avr-gcc 8 fits with the Linux machine's avr-gcc 16. Older figures: The Miryoku layout measured 28,102 B (570 free) for Linux and 28,144 B (528 free) for macOS on 2026-12-06 with avr-gcc 16.2.0 on the Linux machine, where the old Linux layout measured 27,914 B; with the OLED redesign (layer names, Miryoku logo, keylog moved 2 px, about +210 B) it is 28,312 B (360 free) and 28,354 B (318 free). Older figures, for the old layouts: Measured on 2026-11-15 (the toolchain the user normally builds with): Linux 27,914 B, macOS 28,184 B. Measured on 2026-11-17 on the Mac with Homebrew `avr-gcc@8` 8.5.0 (keg-only; it has to be put on `PATH` with `export PATH="/opt/homebrew/opt/avr-gcc@8/bin:/opt/homebrew/opt/avr-binutils/bin:$PATH"`): Linux 28,562 B (110 free), **macOS 28,834 B, 162 B over, the build fails `check-size`**. Compare sizes only between builds from the same compiler, and don't flash a Lily58 hex from a build that failed the size check.
 
 Approximate costs measured on this build:
 
@@ -36,7 +36,7 @@ Approximate costs measured on this build:
 | Tap dance + Caps Word | ~1.5 KB |
 | rgblight | ~2.9 KB |
 | OLED status screen + keylog + RGB messages | ~5.5 KB |
-| Lite bongocat (3 frames) + WPM, slave OLED | ~2.1 KB net of the logo it replaced |
+| Lite bongocat (3 frames) + WPM, slave OLED (removed 2026-12-09 for the Lily58 logo, 512 B) | ~2.1 KB |
 | Lily58 logo bitmap (removed; going back frees ~1.5 KB) | ~0.5 KB |
 | Breathing + rainbow mood + rainbow swirl | ~0.8 KB |
 | Key Overrides (removed) | ~1.4 KB |
@@ -52,12 +52,12 @@ Approximate costs measured on this build:
   - **AVR shared-memory lock** (`split_lock.c`, enabled from `rules.mk` with `PLATFORM_SUPPORTS_SYNCHRONIZATION`): on AVR `split_shared_memory_lock()` is a no-op, so a sync arriving between a slave handler's copy and its flag clear was lost.
 - **rgblight speed:** the speed setting does nothing for breathing/mood/swirl. Each effect is several modes that differ only in speed (and in direction for swirl). `lily58cat.c` takes over `UG_NEXT/UG_PREV` (jump between effects) and `UG_SPDU/UG_SPDD` (step through that effect's variants) in `process_record_kb`.
 - **Host layout is US International** (`setxkbmap`: `us`, variant `intl`):
-  - **Right Alt is AltGr**, so the Alt home row mod on `L` sends **Left Alt** (`HM_L`), as Miryoku does. Otherwise RAlt+Tab is a plain Tab. AltGr itself is held on X and `.` (`AG_X`, `AG_DOT`).
-  - **`` ` `` and `~` are dead keys**, so Shift+Esc and Alt+`'` send the symbol followed by a space (`tap_dead_key()` in `keymap.c`). Key Overrides can't send two keys, which is why they were dropped. On Num/Sym, `` ` ``, `~` and `^` are plain Miryoku keys on purpose (the user chose that): they wait for Space.
+  - **Right Alt is AltGr**, so the Alt home row mod on `;` sends **Left Alt** (`HM_SCLN`). Otherwise RAlt+Tab is a plain Tab. AltGr itself is held on X and `.` (`AG_X`, `AG_DOT`).
+  - **`` ` `` and `~` are dead keys**, so the `0,0` key (`GRV_TILD`: `` ` ``, `~` with Shift) and Alt+`'` send the symbol followed by a space (`tap_dead_key()` in `keymap.c`). Key Overrides can't send two keys, which is why they were dropped. On Num/Sym, `` ` ``, `~` and `^` are plain Miryoku keys on purpose (the user chose that): they wait for Space.
   - **ñ/¿/¡/ü** come from AltGr (hold X or `.`) + N, /, 1, Y.
   - `'` is still a dead key on BASE, so á é í ó ú work natively.
-- **Second OLED:** a lite bongocat (`lib/bongocat.c`): the Sofle's first idle frame shown still, plus its two typing frames, alternating faster with WPM. The WPM count comes over the split link (`SPLIT_WPM_ENABLE`). It replaced the Lily58 logo, which would have to be a raw bitmap again: the font's 0x80+ glyphs hold the status-screen icons (from splitkb/aurora/sofle_v2), Miryoku's seal logo shown on Base (0x80-0x84, 0xa0-0xa4, 0xc0-0xc4, 0x94-0x98) and a WORD drawn 1 px low (0x99-0x9c).
-- **Master OLED spacing:** every block is 2 px apart. The logo and modifier glyphs sit at the top of their 8 px rows, WORD 1 px down, and `write_keylog()` writes the 25-character keylog on rows 10-14 then moves it 2 px down in `oled_buffer`, redrawing only when the text changes (otherwise the screen is re-sent every frame).
+- **Second OLED:** the Lily58 logo, a raw 128x32 bitmap (512 B) from `keyboards/lily58/keymaps/lily58l`, written with `oled_write_raw_P()` under `OLED_ROTATION_180`. The bongocat and WPM are gone. The font's 0x80+ glyphs hold the status-screen icons (from splitkb/aurora/sofle_v2) and Miryoku's seal (0x80-0x84, 0xa0-0xa4, 0xc0-0xc4, 0x94-0x98); 0x99-0x9c (the old WORD) are unused.
+- **Master OLED:** the Sofle's Miryoku status screen, laid out on 8 px rows so most of it is plain text and needs no frame buffer (the Sofle composes into a 512 B one; the Lily can't spare the RAM): seal or layer icon on rows 0-3 (icons drawn pixel by pixel from `layer_icons`, same drawings as the Sofle's), Cmd/Alt and Ctrl/Shift icons on rows 5-8, Caps Lock/Caps Word icons on rows 9-10 (raw 12x16 bitmaps in the Lily's Ctrl/Shift icon shapes), the 20-character keylog on rows 12-15. Rows 4 and 11 blank: 10 px gaps, 2 px between the icon pairs.
 
 ## Editing the layout
 
@@ -69,10 +69,10 @@ Approximate costs measured on this build:
   │ 2,0 │ 2,1 │ 2,2 │ 2,3 │ 2,4 │ 2,5 │             │ 7,5 │ 7,4 │ 7,3 │ 7,2 │ 7,1 │ 7,0 │
   │ 3,0 │ 3,1 │ 3,2 │ 3,3 │ 3,4 │ 3,5 │ 4,5 │ │ 9,5 │ 8,5 │ 8,4 │ 8,3 │ 8,2 │ 8,1 │ 8,0 │
                     │ 4,1 │ 4,2 │ 4,3 │ 4,4 │ │ 9,4 │ 9,3 │ 9,2 │ 9,1 │
-  BASE today:       │PrtSc│Esc/ │Spc/ │ Tab │ │Ent/ │Bsp/ │Del/ │Super│
+  BASE today:       │Shot │Esc/ │Spc/ │ Tab │ │Ent/ │Bsp/ │Del/ │Globe│
                     │     │Media│ Nav │     │ │ Sym │ Num │ Fun │     │
   ```
 - Keep the ASCII-art comment above each layer in `keymap.c` in sync with the `LAYOUT(...)`.
 - `chordal_hold_layout` marks every thumb and inner key `'*'`. Keep it that way, or same-side chords like Ctrl+Space settle as taps.
-- Per-key tap-hold exceptions (`get_tapping_term`, `get_permissive_hold`, `get_flow_tap_term`, `get_speculative_hold`) apply to Shift and Ctrl (`HM_F`, `HM_J`, `HM_D`, `HM_K`).
-- Layers: Base, Nav (`4,3`), Num (`9,3`), Media (`4,2`), Sym (`9,4`), Fun (`9,2`). The master OLED shows the layer's name (`render_layer_name()` in `lily58cat.c`, inverted while a layer is held); its name table must follow the `enum layers` order. Keep `readme.md` and the artifact in sync with layout changes. No layer colours on the underglow: a strip can't show per-key hints, so they were removed.
+- Per-key tap-hold exceptions (`get_tapping_term`, `get_permissive_hold`, `get_flow_tap_term`, `get_speculative_hold`) apply to Shift and Cmd/Super (`HM_F`, `HM_J`, `HM_D`, `HM_K`).
+- Layers: Base, Nav (`4,3`), Num (`9,3`), Media (`4,2`), Sym (`9,4`), Fun (`9,2`). The master OLED shows the layer's icon (`layer_icons` in `lily58cat.c`, which must follow the `enum layers` order). The Sofle keymap is the source of truth: port its changes here, then keep `readme.md` in sync. No layer colours on the underglow: a strip can't show per-key hints, so they were removed.

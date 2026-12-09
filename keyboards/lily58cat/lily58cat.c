@@ -5,7 +5,6 @@
 // the folder; rename both together.
 #include <string.h>
 #include "quantum.h"
-#include "lib/bongocat.h"
 
 #ifdef RGBLIGHT_ENABLE
 // rgblight's speed setting doesn't change these effects; each one instead
@@ -161,10 +160,10 @@ static bool rgb_status_active(void) {
 
 #    endif
 
-// Last 25 typed characters, bottom of the master OLED. Only keys with an
+// Last 20 typed characters, bottom of the master OLED. Only keys with an
 // obvious single character are logged. Cleared after 30 s idle so a
 // password doesn't linger.
-#    define KEYLOG_LEN 25 // 5 rows of 5
+#    define KEYLOG_LEN 20 // 4 rows of 5
 #    define KEYLOG_CLEAR_MS 30000
 static char     keylog[KEYLOG_LEN + 1];
 static uint32_t keylog_written_at = 0;
@@ -247,24 +246,126 @@ void post_process_record_kb(uint16_t keycode, keyrecord_t *record) {
     post_process_record_user(keycode, record);
 }
 
-// Icon glyphs are at 0x80+ in lib/glcdfont.c, taken from
-// splitkb/aurora/sofle_v2. The master OLED is portrait, 5 columns x 16 rows.
+// The master OLED is portrait, 5 columns x 16 rows of 8 px; the Sofle's
+// Miryoku status screen, laid out on those rows so most of it is plain text:
+//   rows 0-3   Miryoku's seal on Base, or the held layer's icon (pixels 0-29)
+//   rows 5-6   Cmd/Alt icons, rows 7-8 Ctrl/Shift, rows 9-10 Caps Lock/Caps
+//              Word (icon ink 14 px, so the pairs are 2 px apart)
+//   rows 12-15 the keylog, 20 characters
+// Rows 4 and 11 stay blank: 10 px gaps around the icons. Icon glyphs are at
+// 0x80+ in lib/glcdfont.c, from splitkb/aurora/sofle_v2; the seal is
+// miryoku-roa-32.png from the Miryoku repository.
 
-// Base shows Miryoku's seal logo (miryoku-roa-32.png from the Miryoku
-// repository, 5x4 glyphs at 0x80, 0xa0, 0xc0 and 0x94 in lib/glcdfont.c).
-// Any other layer shows its name as a lit (inverted) block, so a held layer
-// stands out at a glance. Names follow enum layers in keymap.c, from layer 1.
-static void render_layer_name(uint8_t layer) {
+// One 8 px row of raw pixels, bit 0 at the top. The portrait buffer is 32
+// columns wide, one byte per 8 vertical pixels.
+static void write_raw_column(uint8_t row, uint8_t x, uint8_t bits) {
+    oled_write_raw_byte(bits, row * 32 + x);
+}
+
+// Layer icons drawn like the seal: a 15x15 grid of 2 px cells, the border
+// and an 11x11 drawing lit (cells 2-12). One row per entry, the leftmost
+// cell in bit 10. Same drawings as the Sofle's (keyboards/soflecat/soflecat.c);
+// the order follows enum layers in keymap.c, from layer 1.
+#    define ICON_CELLS 11
+static const uint16_t PROGMEM layer_icons[][ICON_CELLS] = {
+    { // Nav: four arrows
+        0b00000100000, // .....#.....
+        0b00001110000, // ....###....
+        0b00010101000, // ...#.#.#...
+        0b00000100000, // .....#.....
+        0b01000100010, // .#...#...#.
+        0b11111111111, // ###########
+        0b01000100010, // .#...#...#.
+        0b00000100000, // .....#.....
+        0b00010101000, // ...#.#.#...
+        0b00001110000, // ....###....
+        0b00000100000, // .....#.....
+    },
+    { // Num: 1 2 3 over 4 5 6
+        0b01001110111, // .#..###.###
+        0b11000010001, // ##....#...#
+        0b01001110111, // .#..###.###
+        0b01001000001, // .#..#.....#
+        0b11101110111, // ###.###.###
+        0b00000000000, // ...........
+        0b10101110111, // #.#.###.###
+        0b10101000100, // #.#.#...#..
+        0b11101110111, // ###.###.###
+        0b00100010101, // ..#...#.#.#
+        0b00101110111, // ..#.###.###
+    },
+    { // Media: play/pause
+        0b10000000101, // #.......#.#
+        0b11000000101, // ##......#.#
+        0b11100000101, // ###.....#.#
+        0b11110000101, // ####....#.#
+        0b11111000101, // #####...#.#
+        0b11111100101, // ######..#.#
+        0b11111000101, // #####...#.#
+        0b11110000101, // ####....#.#
+        0b11100000101, // ###.....#.#
+        0b11000000101, // ##......#.#
+        0b10000000101, // #.......#.#
+    },
+    { // Sym: { * } over + ! %
+        0b01101010110, // .##.#.#.##.
+        0b01000100010, // .#...#...#.
+        0b11001110011, // ##..###..##
+        0b01000100010, // .#...#...#.
+        0b01101010110, // .##.#.#.##.
+        0b00000000000, // ...........
+        0b00000100101, // .....#..#.#
+        0b01000100001, // .#...#....#
+        0b11100100010, // ###..#...#.
+        0b01000000010, // .#.......#.
+        0b00000100101, // .....#..#.#
+    },
+    { // Fun: F1 over F2
+        0b00111001000, // ..###..#...
+        0b00100011000, // ..#...##...
+        0b00110001000, // ..##...#...
+        0b00100001000, // ..#....#...
+        0b00100011100, // ..#...###..
+        0b00000000000, // ...........
+        0b00111011100, // ..###.###..
+        0b00100000100, // ..#.....#..
+        0b00110011100, // ..##..###..
+        0b00100010000, // ..#...#....
+        0b00100011100, // ..#...###..
+    },
+};
+
+static bool icon_pixel(uint8_t icon, uint8_t x, uint8_t y) {
+    if (x >= 30 || y >= 30) {
+        return false;
+    }
+    if (x < 2 || x >= 28 || y < 2 || y >= 28) {
+        return true; // border
+    }
+    if (x < 4 || x >= 26 || y < 4 || y >= 26) {
+        return false; // margin
+    }
+    return pgm_read_word(&layer_icons[icon][(y - 4) / 2]) & (1 << (ICON_CELLS - 1 - (x - 4) / 2));
+}
+
+static void render_layer(uint8_t layer) {
     static const char PROGMEM base_logo[] = {0x80, 0x81, 0x82, 0x83, 0x84, 0xa0, 0xa1, 0xa2, 0xa3, 0xa4, 0xc0, 0xc1, 0xc2, 0xc3, 0xc4, 0x94, 0x95, 0x96, 0x97, 0x98, 0};
-    static const char PROGMEM names[][6]  = {" NAV ", " NUM ", "MEDIA", " SYM ", " FUN "};
-    if (layer == 0 || layer > ARRAY_SIZE(names)) {
+    if (layer == 0 || layer > ARRAY_SIZE(layer_icons)) {
+        oled_set_cursor(0, 0);
         oled_write_P(base_logo, false);
         return;
     }
-    oled_write_P(PSTR("     "), true);
-    oled_write_P(names[layer - 1], true);
-    oled_write_P(PSTR("     "), true);
-    oled_write_P(PSTR("     "), false); // row 3, under the logo
+    for (uint8_t row = 0; row < 4; row++) {
+        for (uint8_t x = 0; x < 30; x++) {
+            uint8_t bits = 0;
+            for (uint8_t bit = 0; bit < 8; bit++) {
+                if (icon_pixel(layer - 1, x, row * 8 + bit)) {
+                    bits |= 1 << bit;
+                }
+            }
+            write_raw_column(row, x, bits);
+        }
+    }
 }
 
 // Fillers between two icons so the pair reads as one shape. Rows 1 and 2.
@@ -273,10 +374,14 @@ static const char PROGMEM filler_on_off[]  = {0xc7, 0xc8};
 static const char PROGMEM filler_off_on[]  = {0xc9, 0xca};
 static const char PROGMEM filler_on_on[]   = {0xcb, 0xcc};
 
+static const char *icon_filler(bool left_on, bool right_on) {
+    return left_on && right_on ? filler_on_on : left_on ? filler_on_off : right_on ? filler_off_on : filler_off_off;
+}
+
 // Two 2x2 icons with a filler between them. Each icon is four glyphs: top
-// left, top right, bottom left, bottom right. The GUI icon means Super.
+// left, top right, bottom left, bottom right. The GUI icon means Cmd/Super.
 static void render_icon_pair(const char *left, const char *right, bool left_on, bool right_on) {
-    const char *filler = left_on && right_on ? filler_on_on : left_on ? filler_on_off : right_on ? filler_off_on : filler_off_off;
+    const char *filler = icon_filler(left_on, right_on);
     for (uint8_t row = 0; row < 2; row++) {
         oled_write_char(pgm_read_byte(left + row * 2), false);
         oled_write_char(pgm_read_byte(left + row * 2 + 1), false);
@@ -306,36 +411,44 @@ static void render_mod_icons(uint8_t modifiers) {
     render_icon_pair(ctrl ? ctrl_on : ctrl_off, shift ? shift_on : shift_off, ctrl, shift);
 }
 
-extern uint8_t oled_buffer[];
+// Caps Lock (an arrow over a bar) and Caps Word (AB over an underline), in
+// the shapes of the Ctrl and Shift icons so the pair matches the modifier
+// pairs; lit when on. 12x16 each, two 8 px rows.
+static const uint8_t PROGMEM icon_caps_off[2][12] = {
+    {0x00, 0xfc, 0x02, 0x41, 0x61, 0xd1, 0x09, 0x05, 0x09, 0xd1, 0x61, 0x41},
+    {0x00, 0x0f, 0x10, 0x20, 0x20, 0x25, 0x25, 0x25, 0x25, 0x25, 0x20, 0x20},
+};
+static const uint8_t PROGMEM icon_caps_on[2][12] = {
+    {0x00, 0xfc, 0xfe, 0xbf, 0x9f, 0x2f, 0xf7, 0xfb, 0xf7, 0x2f, 0x9f, 0xbf},
+    {0x00, 0x0f, 0x1f, 0x3f, 0x3f, 0x3a, 0x3a, 0x3a, 0x3a, 0x3a, 0x3f, 0x3f},
+};
+static const uint8_t PROGMEM icon_word_off[2][12] = {
+    {0x01, 0xf1, 0x29, 0xf1, 0x01, 0x01, 0xf9, 0xa9, 0x51, 0x02, 0xfc, 0x00},
+    {0x20, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x20, 0x10, 0x0f, 0x00},
+};
+static const uint8_t PROGMEM icon_word_on[2][12] = {
+    {0xff, 0x0f, 0xd7, 0x0f, 0xff, 0xff, 0x07, 0x57, 0xaf, 0xfe, 0xfc, 0x00},
+    {0x3f, 0x3d, 0x3d, 0x3d, 0x3d, 0x3d, 0x3d, 0x3d, 0x3f, 0x1f, 0x0f, 0x00},
+};
 
-// What write_keylog() last drew. Emptied when the screen is cleared.
-static char keylog_drawn[KEYLOG_LEN + 1];
-
-// The keylog is written to rows 10-14 and then moved 2 px down, since
-// oled_set_cursor() only places text on 8 px rows. The portrait buffer is
-// 32 columns wide, one byte per 8 vertical pixels. Only redrawn on change:
-// rewriting the unshifted text marks the screen dirty every frame.
-static void write_keylog(void) {
-    if (strcmp(keylog, keylog_drawn) == 0) {
-        return;
-    }
-    strcpy(keylog_drawn, keylog);
-    oled_set_cursor(0, 10);
-    oled_write(keylog, false);
-    for (uint8_t x = 0; x < 32; x++) {
-        uint8_t carry = 0;
-        for (uint16_t i = 10 * 32 + x; i < 16 * 32; i += 32) {
-            uint8_t byte = i < 15 * 32 ? oled_buffer[i] : 0;
-            oled_write_raw_byte((byte << 2) | carry, i);
-            carry = byte >> 6;
+static void write_caps_icon(uint8_t x, const uint8_t bmp[2][12]) {
+    for (uint8_t half = 0; half < 2; half++) {
+        for (uint8_t col = 0; col < 12; col++) {
+            write_raw_column(9 + half, x + col, pgm_read_byte(&bmp[half][col]));
         }
     }
 }
 
-// Every block 2 px apart. Rows (8 px): 0-3 Miryoku logo, or 0-2 layer name,
-// 4-5 Super/Alt, 6-7 Ctrl/Shift, 8 CAPS, 9 WORD, then the keylog from pixel
-// 82. The logo and icon glyphs sit at the top of their rows and WORD 1 px
-// down, which makes the gaps.
+static void render_caps_icons(bool caps, bool word) {
+    const char *filler = icon_filler(caps, word);
+    write_caps_icon(0, caps ? icon_caps_on : icon_caps_off);
+    oled_set_cursor(2, 9);
+    oled_write_char(pgm_read_byte(filler), false);
+    oled_set_cursor(2, 10);
+    oled_write_char(pgm_read_byte(filler + 1), false);
+    write_caps_icon(18, word ? icon_word_on : icon_word_off);
+}
+
 static void render_status(void) {
 #    ifdef RGBLIGHT_ENABLE
     // oled_write() leaves cells it doesn't draw alone, so clear when
@@ -346,7 +459,6 @@ static void render_status(void) {
     bool           is_rgb_message       = rgb_status_active();
     if (is_rgb_message != last_was_rgb_message || (is_rgb_message && drawn_rgb_version != rgb_status_version)) {
         oled_clear();
-        keylog_drawn[0]      = '\0';
         last_was_rgb_message = is_rgb_message;
         drawn_rgb_version    = rgb_status_version;
     }
@@ -359,25 +471,59 @@ static void render_status(void) {
     }
 #    endif
 
-    oled_set_cursor(0, 0);
-    render_layer_name(get_highest_layer(layer_state));
+    render_layer(get_highest_layer(layer_state));
 
-    oled_set_cursor(0, 4);
+    oled_set_cursor(0, 5);
     render_mod_icons(get_mods() | get_speculative_mods());
 
-    led_t led_usb_state = host_keyboard_led_state();
-    oled_set_cursor(0, 8);
-    oled_write_P(PSTR("CAPS "), led_usb_state.caps_lock);
-    oled_set_cursor(0, 9);
-    // WORD in its own glyphs (0x99-0x9c), drawn 1 px lower than the font's
-    // letters, so it sits 2 px below CAPS.
-    static const char PROGMEM word[] = {0x99, 0x9a, 0x9b, 0x9c, ' ', 0};
-    oled_write_P(word, is_caps_word_on());
+    render_caps_icons(host_keyboard_led_state().caps_lock, is_caps_word_on());
 
     if (timer_elapsed32(keylog_written_at) > KEYLOG_CLEAR_MS) {
         clear_keylog();
     }
-    write_keylog();
+    oled_set_cursor(0, 12);
+    oled_write(keylog, false);
+}
+
+// The other half shows the Lily58 logo (128x32, from
+// keyboards/lily58/keymaps/lily58l).
+static void render_lily58_logo(void) {
+    static const char PROGMEM lily58_logo[] = {
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x40, 0xc0, 0x40, 0x40, 0xc0, 0x80, 0x80, 0x80, 0x00, 0x00,
+    0x80, 0xe0, 0x70, 0x3c, 0x0e, 0x06, 0x0e, 0x3c, 0x70, 0xe0, 0x80, 0x00, 0x00, 0xc0, 0xc0, 0x00,
+    0xc0, 0xc0, 0x00, 0xc0, 0xc0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xc0, 0xc0, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0xc0, 0x80, 0x00, 0x00, 0x00, 0x80,
+    0xc0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x80, 0xc0, 0xc0, 0xc0, 0xc0, 0xc0, 0xc0, 0xc0, 0xc0, 0xc0, 0x80, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x80, 0x80, 0xc0, 0xc0, 0xc0, 0xc0, 0xc0, 0x80, 0x80, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0xc0, 0xc0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x3f, 0xfc, 0xc0, 0x80, 0x80, 0x80, 0x81, 0x83, 0x83,
+    0x07, 0x07, 0x0c, 0x18, 0x70, 0xe0, 0x80, 0x00, 0x00, 0x01, 0xff, 0xfc, 0x80, 0xb6, 0xb6, 0x80,
+    0xb0, 0xb0, 0x00, 0x36, 0x36, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xf0, 0xf1, 0x00, 0x00, 0x00, 0x00, 0xff,
+    0xff, 0x00, 0x00, 0x00, 0x30, 0xf0, 0xf0, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0xf0, 0xf0,
+    0x30, 0x00, 0x00, 0x7f, 0xff, 0xff, 0xe1, 0x71, 0x71, 0xf1, 0xf1, 0xe1, 0xc1, 0x81, 0x00, 0x00,
+    0x00, 0x00, 0x0c, 0x3f, 0xff, 0xf3, 0xe1, 0xc1, 0xc1, 0x81, 0x81, 0xc3, 0xff, 0x7f, 0x1c, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x20, 0x70, 0x78, 0xdc, 0xcc, 0x86, 0x06, 0x03, 0x03, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01,
+    0x01, 0x03, 0x02, 0x06, 0x84, 0xe1, 0xfb, 0x38, 0x1c, 0x0c, 0x02, 0x01, 0x01, 0x01, 0x01, 0x01,
+    0x01, 0x01, 0x03, 0x03, 0x06, 0x86, 0xcc, 0xdc, 0x78, 0x70, 0x20, 0x00, 0xff, 0xff, 0x80, 0x80,
+    0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x00, 0x00, 0xff, 0xff, 0x00, 0x00, 0x00, 0x00, 0xff,
+    0xff, 0x80, 0x00, 0x00, 0x00, 0x00, 0x03, 0x1f, 0x7e, 0xf8, 0xe0, 0xf0, 0x7e, 0x1f, 0x03, 0x00,
+    0x00, 0x00, 0x00, 0xe0, 0xe0, 0xc0, 0xc0, 0x80, 0x80, 0x80, 0xc0, 0xe1, 0xff, 0x7f, 0x3f, 0x00,
+    0x00, 0x00, 0x3e, 0xff, 0xff, 0xc1, 0xc0, 0x80, 0x81, 0x81, 0xc3, 0xc3, 0xff, 0xfe, 0x3c, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x01, 0x01, 0x03, 0x03, 0x06, 0x06, 0x06, 0x04, 0x04, 0x04, 0x04, 0x06,
+    0x06, 0x02, 0x03, 0x01, 0x01, 0x00, 0x01, 0x01, 0x03, 0x02, 0x06, 0x06, 0x04, 0x04, 0x04, 0x04,
+    0x06, 0x06, 0x06, 0x03, 0x03, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x01, 0x01, 0x01,
+    0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x00, 0x00, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x01, 0x01, 0x01, 0x00, 0x00, 0x60, 0x60, 0x70, 0x38, 0x1f, 0x0f, 0x03, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x00,
+    };
+    oled_set_cursor(0, 0);
+    oled_write_raw_P(lily58_logo, sizeof(lily58_logo));
 }
 
 oled_rotation_t oled_init_kb(oled_rotation_t rotation) {
@@ -394,10 +540,7 @@ bool oled_task_kb(void) {
     if (is_keyboard_master()) {
         render_status();
     } else {
-        render_bongocat();
-        oled_set_cursor(14, 0);
-        oled_write_P(PSTR("WPM:"), false);
-        oled_write(get_u8_str(get_current_wpm(), ' '), false);
+        render_lily58_logo();
     }
     return false;
 }

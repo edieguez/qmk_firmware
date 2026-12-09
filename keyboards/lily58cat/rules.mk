@@ -10,6 +10,3 @@ MOUSEKEY_ENABLE = no
 
 CAPS_WORD_ENABLE = yes
 
-WPM_ENABLE = yes
-
-SRC += lib/bongocat.c
