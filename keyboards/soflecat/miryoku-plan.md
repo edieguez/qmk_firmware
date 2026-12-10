@@ -132,6 +132,13 @@ One step at a time: implement, compile, flash, test, commit.
     (Media), 123/456 (Num), `{*}`/`+!%` (Sym), F1/F2 (Fun), three sliders (Adjust). The
     keymap maps layers to icons with `oled_layer_icon_user()`; the bitmaps are in
     `soflecat.c`. The guide's tabs and screen mock-up draw the same bitmaps.
+15. **"fi" typed as "I"** — done, to be tested (2026-12-09), on the Sofle and the Lily58.
+    Permissive Hold made F (Shift) a hold whenever I was pressed and released while F was
+    still down, which a fast roll with a late-lifting index finger does. Now Permissive
+    Hold on the Shift/Cmd home row mods only counts once the key has been held
+    `PERMISSIVE_HOLD_MIN_MS` (120 ms, keymap `config.h`) when the other key is released;
+    below that the full tapping term applies. If deliberate Shift chords start coming
+    out lowercase, lower it; if "fi" still turns into "I", raise it.
 
 ## Pending
 
@@ -162,6 +169,16 @@ One step at a time: implement, compile, flash, test, commit.
       flashed without the reset button.
     - **Window tiling**: macOS 15's tiling shortcuts mostly need Globe held as a
       modifier, which the Globe tap on `9,0` likely can't do. Test on the Mac first.
+    - **Home row mods, other fixes for "fi" → "I"** (suggested 2026-12-09, step 15 chose
+      the minimum hold): Flow Tap on Shift after a letter (fixes it mid-word only, breaks
+      fast camelCase); no Permissive Hold on Shift, plain Miryoku (no misfires, but Shift
+      chords need the full 350 ms). On the Sofle, `PERMISSIVE_HOLD_MIN_MS` could become a
+      fifth runtime value on Adjust, saved with the tapping terms.
+    - **Lily58 additions that fit** (macOS keymap measured 2026-12-09 with avr-gcc 8, 1,186 B
+      free before step 15, 1,148 B after): Miryoku's double-tap Boot key on Nav 22 B;
+      Permissive Hold on the Spanish key (X and `.`) 18 B; swirl effect back 158 B; Inertia
+      mouse as on the Sofle 318 B; breathing effect back 336 B. All of them together fit.
+      Also in reserve: no CIE brightness curve saves 268 B (linear brightness steps).
 11. **Review the duplicated keys** — in progress. Outer left column done (step 12).
     See "Duplicated keys (to review)" below.
 

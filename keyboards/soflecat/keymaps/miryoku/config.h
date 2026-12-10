@@ -24,6 +24,12 @@
 // get_quick_tap_term() in keymap.c: Miryoku's QUICK_TAP_TERM 0, layer thumbs only
 #define QUICK_TAP_TERM_PER_KEY
 
+// Permissive Hold on the Shift/Cmd home row mods only counts once the key
+// has been held this long when the other key is released. A fast roll such
+// as "fi" (F down, I down and up, F up) lifts I sooner and stays "fi"; a
+// deliberate Shift+I takes longer. Below it, the full tapping term applies.
+#define PERMISSIVE_HOLD_MIN_MS 120
+
 // Runtime settings kept across reboots (user_config in keymap.c: tapping
 // terms and the two macro slots). Same size and version as the default
 // keymap: both read the same block. Bump the version to throw them away.

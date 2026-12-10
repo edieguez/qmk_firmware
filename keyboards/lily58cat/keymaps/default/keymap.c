@@ -273,9 +273,10 @@ uint16_t get_quick_tap_term(uint16_t keycode, keyrecord_t *record) {
 }
 
 // Shift/Cmd only. With it on Alt/Ctrl, bigrams rolled across hands settled
-// as held.
+// as held. And only once they've been held PERMISSIVE_HOLD_MIN_MS, so a fast
+// "fi" stays "fi" instead of "I" (see config.h).
 bool get_permissive_hold(uint16_t keycode, keyrecord_t *record) {
-    return is_tuned_hrm(keycode);
+    return is_tuned_hrm(keycode) && timer_elapsed(record->event.time) >= PERMISSIVE_HOLD_MIN_MS;
 }
 
 // Shift/Cmd only, so Shift-click and Cmd-click are instant. Ctrl stays out:

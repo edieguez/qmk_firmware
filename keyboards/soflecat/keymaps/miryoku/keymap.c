@@ -692,10 +692,14 @@ uint16_t get_quick_tap_term(uint16_t keycode, keyrecord_t *record) {
 }
 
 // Shift/Cmd only. With it on Alt/Ctrl, bigrams rolled across hands settled
-// as held. Globe/Adjust too: a key pressed and released while it's held is
-// an Adjust key, without waiting for the tapping term.
+// as held. And only once they've been held PERMISSIVE_HOLD_MIN_MS, so a fast
+// "fi" stays "fi" instead of "I" (see config.h). Globe/Adjust too, without
+// the minimum: a key pressed and released while it's held is an Adjust key.
 bool get_permissive_hold(uint16_t keycode, keyrecord_t *record) {
-    return is_tuned_hrm(keycode) || keycode == GLB_ADJ;
+    if (keycode == GLB_ADJ) {
+        return true;
+    }
+    return is_tuned_hrm(keycode) && timer_elapsed(record->event.time) >= PERMISSIVE_HOLD_MIN_MS;
 }
 
 // Shift/Cmd only, so Shift-click and Cmd-click are instant. Ctrl stays out:

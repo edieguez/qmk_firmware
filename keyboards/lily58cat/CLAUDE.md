@@ -76,5 +76,5 @@ Approximate costs measured on this build:
   ```
 - Keep the ASCII-art comment above each layer in `keymap.c` in sync with the `LAYOUT(...)`.
 - `chordal_hold_layout` marks every thumb and inner key `'*'`. Keep it that way, or same-side chords like Ctrl+Space settle as taps.
-- Per-key tap-hold exceptions (`get_tapping_term`, `get_permissive_hold`, `get_flow_tap_term`, `get_speculative_hold`) apply to Shift and Cmd/Super (`HM_F`, `HM_J`, `HM_D`, `HM_K`).
+- Per-key tap-hold exceptions (`get_tapping_term`, `get_permissive_hold`, `get_flow_tap_term`, `get_speculative_hold`) apply to Shift and Cmd/Super (`HM_F`, `HM_J`, `HM_D`, `HM_K`). Permissive Hold on them only counts after `PERMISSIVE_HOLD_MIN_MS` (120 ms, keymap `config.h`), so a fast "fi" stays "fi". Measured additions that would fit the freed flash, and other home row mod options, are under "To review later" in `keyboards/soflecat/miryoku-plan.md`.
 - Layers: Base, Nav (`4,3`), Num (`9,3`), Media (`4,2`), Sym (`9,4`), Fun (`9,2`). The master OLED shows the layer's icon (`layer_icons` in `lily58cat.c`, which must follow the `enum layers` order). The Sofle keymap is the source of truth: port its changes here, then keep `readme.md` in sync. No layer colours on the underglow: a strip can't show per-key hints, so they were removed.
