@@ -18,7 +18,7 @@ qmk flash -kb lily58cat -km macos     # macOS
 | --- | --- | --- | --- |
 | Esc thumb `4,2` | **MEDIA**: underglow, volume, tracks | Enter thumb `9,4` | **SYM**: symbols |
 | Space thumb `4,3` | **NAV**: arrows, clipboard, line start/end | Backspace thumb `9,3` | **NUM**: numpad |
-| Tab thumb `4,4` | (plain Tab, no layer) | Delete thumb `9,2` | **FUN**: F1 to F12 |
+| Tab thumb `4,4` | **MOUSE**: pointer, wheel, clicks | Delete thumb `9,2` | **FUN**: F1 to F12 |
 
 A tap is the key printed on the thumb. The hand holding the thumb gets plain modifiers on
 its home row (Option/Alt, Ctrl, Cmd/Super, Shift from the pinky) and Right Option/AltGr on X
@@ -31,8 +31,8 @@ or `.`. Keys outside Miryoku's 36 work on every layer.
 │ = + │  Q  │  W  │  E  │  R  │  T  │               │  Y  │  U  │  I  │  O  │  P  │  \  │
 │Caps │A/Opt│S/Ctl│D/Cmd│F/Sft│  G  │               │  H  │J/Sft│K/Cmd│L/Ctl│;/Opt│  '  │
 │  [  │  Z  │X/ROp│  C  │  V  │  B  │Mute │   │Play │  N  │  M  │  ,  │./ROp│  /  │  ]  │
-                  │Shot │Esc/ │Spc/ │ Tab │   │Ent/ │Bsp/ │Del/ │Globe│
-                  │     │Media│ Nav │     │   │ Sym │ Num │ Fun │     │
+                  │Shot │Esc/ │Spc/ │Tab/ │   │Ent/ │Bsp/ │Del/ │Globe│
+                  │     │Media│ Nav │Mouse│   │ Sym │ Num │ Fun │     │
 ```
 
 - **Home row mods:** hold A S D F (and J K L ;) for Option, Ctrl, Cmd, Shift; on Linux Alt,
@@ -58,6 +58,7 @@ add Shift or Caps Word for capitals. Accents: `'` then a vowel gives á é í ó
 | **NUM** | `[789]`, `;456=`, `` `123\ ``, with `. 0 -` on the left thumbs. |
 | **SYM** | The shifted Num layer, `( ) _` on the thumbs. `` ` ``, `~`, `^` are dead keys here: Space after them. |
 | **FUN** | F1–F12 in the numpad shape; area screenshot, Mission Control, Launchpad beside them (Print Screen, Scroll Lock, Pause on Linux); Lock screen (Menu on Linux), Space, Tab on the thumbs; the left inner key resets the zoom. |
+| **MOUSE** | Pointer on H J K L, wheel below, clicks on the right thumbs (right click, click, middle), clipboard on the top row. |
 | **MEDIA** | Underglow on the top row (Mode+, Hue+, Sat+, Brightness+, on/off), previous/volume/next on H J K L, screen brightness on `;` and `/`, Stop/Play/Mute on the thumbs. |
 
 ## Screens and lights
@@ -66,13 +67,13 @@ add Shift or Caps Word for capitals. Accents: `'` then a vowel gives á é í ó
   Ctrl/Shift and Caps Lock/Caps Word icons; the last 20 typed characters. Underglow changes
   show briefly in its place.
 - **Right screen:** the Lily58 logo.
-- **Underglow:** solid, breathing, rainbow mood and swirl. Mode+ cycles them.
+- **Underglow:** plain colour and rainbow mood (Mode+ switches; breathing and swirl were dropped to make room for the Mouse layer).
 
 ## Differences from the Sofle
 
 - Four thumbs a side: Screenshot on `4,1`, Globe on `9,1`; no macro slots.
 - No knobs: no knob actions; Mute and Play are on the inner keys.
-- No Mouse layer (no flash for mouse keys): the Tab thumb is a plain Tab.
+- Mouse layer with Miryoku's mouse speeds; the Sofle's smoother Inertia mode doesn't fit.
 - No Adjust layer: the tapping terms are fixed (200 ms, 350 ms for Shift and Cmd); no
   Dictation or Do Not Disturb keys; the underglow is controlled from Media.
 - Underglow instead of per-key lights: no layer lights.

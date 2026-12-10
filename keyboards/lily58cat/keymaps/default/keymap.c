@@ -5,8 +5,9 @@
 // of truth) on a Lily58, for Linux (this keymap) and macOS (keymaps/macos,
 // which defines LILY58CAT_MACOS and includes this file). Traditional QWERTY,
 // Miryoku's vi layers, home row mods Option/Alt, Ctrl, Cmd/Super, Shift from
-// the pinky. Left out from the Sofle: the macro slots, the Mouse layer (no
-// flash for mouse keys), the Adjust layer and the knob actions (no knobs).
+// the pinky. Left out from the Sofle: the macro slots, the Adjust layer and
+// the knob actions (no knobs). The Mouse layer is in, paid for by dropping
+// the breathing and swirl underglow effects.
 // The Lily58 has four thumbs a side: the Sofle's outer thumbs become the
 // Screenshot key on 4,1 and Globe (Super on Linux) on 9,1.
 #include QMK_KEYBOARD_H
@@ -19,8 +20,9 @@ enum layers {
     _MEDIA,
     _SYM,
     _FUN,
+    _MOUSE,
 };
-_Static_assert(_NAV == 1 && _NUM == 2 && _MEDIA == 3 && _SYM == 4 && _FUN == 5, "update layer_icons in lily58cat.c");
+_Static_assert(_NAV == 1 && _NUM == 2 && _MEDIA == 3 && _SYM == 4 && _FUN == 5 && _MOUSE == 6, "update layer_icons in lily58cat.c");
 
 enum {
     TD_CAPS = 0, // Caps Word on tap, Caps Lock on double tap
@@ -109,6 +111,7 @@ enum custom_keycodes {
 #define SYM_ENT LT(_SYM, KC_ENT)
 #define NUM_BSPC LT(_NUM, KC_BSPC)
 #define FUN_DEL LT(_FUN, KC_DEL)
+#define MOU_TAB LT(_MOUSE, KC_TAB)
 
 // ACTION_TAP_DANCE_DOUBLE sends the second tap with register_code16(), which
 // bypasses process_record, so CW_TOGG can't be used there. Toggle Caps Word
@@ -202,7 +205,7 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
     // and Option+Shift+/. Option and Shift are lifted for the taps and put
     // back, since the key that gives Option is still held.
     if (record->event.pressed && (mods & MOD_BIT(KC_RALT)) && (keycode == KC_N || keycode == KC_Y || keycode == KC_SLSH)) {
-        bool upper = (mods | get_weak_mods() | get_oneshot_mods()) & MOD_MASK_SHIFT || is_caps_word_on();
+        bool upper = (mods | get_weak_mods()) & MOD_MASK_SHIFT || is_caps_word_on();
         uint8_t held = get_mods();
         del_mods(MOD_MASK_ALT | MOD_MASK_SHIFT);
         del_weak_mods(MOD_MASK_SHIFT);
@@ -311,7 +314,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
  * |------+------+------+------+------+------| Mute  |    | Play  |------+------+------+------+------+------|
  * |   [  |   Z  |X/ROpt|   C  |   V  |   B  |-------|    |-------|   N  |   M  |   ,  |./ROpt|   /  |   ]  |
  * `-----------------------------------------/       /     \      \-----------------------------------------'
- *                   | Shot |Esc/Md|Spc/Nv| / Tab   /       \Ent/Sy\  |Bs/Num|Del/Fn| Globe|
+ *                   | Shot |Esc/Md|Spc/Nv| /Tab/Ms /       \Ent/Sy\  |Bs/Num|Del/Fn| Globe|
  *                   `----------------------------'         '------''--------------------'
  */
     [_BASE] = LAYOUT(
@@ -319,7 +322,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
         KC_EQL,      KC_Q,    KC_W,    KC_E,    KC_R,    KC_T,                          KC_Y,    KC_U,    KC_I,    KC_O,    KC_P,    KC_BSLS,
         TD(TD_CAPS), HM_A,    HM_S,    HM_D,    HM_F,    KC_G,                          KC_H,    HM_J,    HM_K,    HM_L,    HM_SCLN, KC_QUOT,
         KC_LBRC,     KC_Z,    AG_X,    KC_C,    KC_V,    KC_B,    KC_MUTE,     KC_MPLY, KC_N,    KC_M,    KC_COMM, AG_DOT,  KC_SLSH, KC_RBRC,
-                                   OS_SHOT_KEY, MED_ESC, NAV_SPC, KC_TAB,      SYM_ENT, NUM_BSPC, FUN_DEL, OS_GLOBE
+                                   OS_SHOT_KEY, MED_ESC, NAV_SPC, MOU_TAB,     SYM_ENT, NUM_BSPC, FUN_DEL, OS_GLOBE
     ),
 
 /*
@@ -446,6 +449,29 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
         _______, KC_F11,  KC_F4,   KC_F5,   KC_F6,   OS_FUN1,                       XXXXXXX, KC_LSFT, MID_MOD, RNG_MOD, PNK_MOD, _______,
         _______, KC_F10,  KC_F1,   KC_F2,   KC_F3,   OS_FUN2, OS_ZOOM0,    _______, XXXXXXX, XXXXXXX, XXXXXXX, KC_ALGR, XXXXXXX, _______,
                                    _______, OS_FUN3, KC_SPC,  KC_TAB,      XXXXXXX, XXXXXXX, XXXXXXX, _______
+    ),
+
+/*
+ * MOUSE (hold Tab). Miryoku's vi version: pointer on H J K L, wheel below
+ * it, buttons on the thumbs, clipboard on the top row.
+ * ,-----------------------------------------.                    ,-----------------------------------------.
+ * |      |      |      |      |      |      |                    |      |      |      |      |      |      |
+ * |------+------+------+------+------+------|                    |------+------+------+------+------+------|
+ * |      | XXX  | XXX  | XXX  | XXX  | XXX  |                    | Redo | Paste| Copy |  Cut | Undo |      |
+ * |------+------+------+------+------+------|                    |------+------+------+------+------+------|
+ * |      |  Opt | Ctrl |  Cmd | Shift| XXX  |-------.    ,-------| MsLft| MsDn | MsUp | MsRgt| XXX  |      |
+ * |------+------+------+------+------+------|       |    |       |------+------+------+------+------+------|
+ * |      | XXX  | ROpt | XXX  | XXX  | XXX  |-------|    |-------| WhLft| WhDn | WhUp | WhRgt| XXX  |      |
+ * `-----------------------------------------/       /     \      \-----------------------------------------'
+ *                   |      | XXX  | XXX  | /MOUSE  /       \ Btn2 \  | Btn1 | Btn3 |      |
+ *                   `----------------------------'         '------''--------------------'
+ */
+    [_MOUSE] = LAYOUT(
+        _______, _______, _______, _______, _______, _______,                       _______, _______, _______, _______, _______, _______,
+        _______, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX,                       U_REDO,  U_PSTE,  U_COPY,  U_CUT,   U_UNDO,  _______,
+        _______, PNK_MOD, RNG_MOD, MID_MOD, KC_LSFT, XXXXXXX,                       MS_LEFT, MS_DOWN, MS_UP,   MS_RGHT, XXXXXXX, _______,
+        _______, XXXXXXX, KC_ALGR, XXXXXXX, XXXXXXX, XXXXXXX, _______,     _______, MS_WHLL, MS_WHLD, MS_WHLU, MS_WHLR, XXXXXXX, _______,
+                                   _______, XXXXXXX, XXXXXXX, XXXXXXX,     MS_BTN2, MS_BTN1, MS_BTN3, _______
     ),
 };
 // clang-format on

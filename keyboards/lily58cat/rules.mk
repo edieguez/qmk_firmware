@@ -6,7 +6,6 @@ SRC += split_lock.c
 MAGIC_ENABLE = no
 SPACE_CADET_ENABLE = no
 GRAVE_ESC_ENABLE = no
-MOUSEKEY_ENABLE = no
 
 CAPS_WORD_ENABLE = yes
 

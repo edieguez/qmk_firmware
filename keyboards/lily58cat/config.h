@@ -17,6 +17,8 @@
 
 // Stock font plus the layer and modifier icons at 0x80+.
 #define OLED_FONT_H "keyboards/lily58cat/lib/glcdfont.c"
+#define OLED_FONT_START 0x20 // the font is trimmed to 0x20-0xd0 (lib/glcdfont.c)
+#define OLED_FONT_END 0xd0
 #define SPLIT_ACTIVITY_ENABLE // keeps the slave OLED awake while typing on the master
 #define SPLIT_OLED_ENABLE     // both OLEDs sleep and wake together
 #define OLED_FADE_OUT

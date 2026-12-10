@@ -19,9 +19,7 @@
     },
     "rgblight": {
         "animations": {
-            "breathing": true,
-            "rainbow_mood": true,
-            "rainbow_swirl": true
+            "rainbow_mood": true
         },
         "led_count": 12,
         "max_brightness": 120,
