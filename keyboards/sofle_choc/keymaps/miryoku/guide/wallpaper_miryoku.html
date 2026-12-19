@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Miryoku wallpaper</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: var(--w); height: var(--h); overflow: hidden; }
+  body { background: radial-gradient(ellipse at 50% 40%, #1b1f29 0%, #101217 70%); color: #e6e8ee;
+         font: 15px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; }
+  .grid { position: absolute; left: 70px; right: 70px; top: var(--gt); height: var(--gh);
+          display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr 1fr; gap: 36px 44px; }
+  .panel { border-radius: 18px; background: rgba(255,255,255,.025); border: 1px solid rgba(255,255,255,.06); padding: 20px 24px; display: flex; flex-direction: column; }
+  .head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 14px; }
+  .head .name { font-size: 30px; font-weight: 700; color: var(--c); }
+  .head .how { font-size: 16px; color: #8b92a3; }
+  .board { position: relative; margin: auto; }
+  .key { position: absolute; border-radius: 10px; background: #262b35; border: 1px solid #343a47;
+         display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+         line-height: 1.1; padding: 3px; }
+  .key .tap { font-weight: 650; font-size: 19px; }
+  .key .hold { font-size: 13px; margin-top: 4px; padding: 1px 6px; border-radius: 5px; background: rgba(0,0,0,.35); color: #ddd; }
+  .key.off { background: transparent; border: 1px dashed #2a2e38; }
+  .key.lit { background: var(--c); border-color: transparent; color: #0d0f13; }
+  .key.lit .hold { background: rgba(0,0,0,.22); color: #0d0f13; }
+  .key.mod { background: color-mix(in srgb, var(--c) 35%, #1d2027); color: #e6e8ee; border-color: transparent; }
+  .key.extra { background: #1f232c; color: #8b92a3; border: 1px solid #2d323d; }
+  .key.extra .tap { font-size: 16px; font-weight: 600; }
+  .key.extra .hold { background: none; color: #6d7484; }
+  .key.holding { background: repeating-linear-gradient(45deg, var(--c), var(--c) 7px, #ffffff40 7px, #ffffff40 14px); border-color: transparent; }
+  .key.holding .tap { background: #000c; color: #fff; padding: 1px 6px; border-radius: 5px; font-size: 16px; }
+  .base .key.hrm { background: #33405a; }
+  .base .key.layer { background: #3d3550; }
+  .base .key.spanish { background: #4a3a2a; }
+  .title { position: absolute; left: 0; right: 0; text-align: center; top: var(--tt); display: var(--td); }
+  .title h1 { font-size: 64px; font-weight: 800; letter-spacing: 2px; }
+  .title p { font-size: 24px; color: #8b92a3; margin-top: 10px; }
+  .legend { position: absolute; left: 70px; right: 70px; top: var(--lt); color: #6d7484; font-size: 17px; display: flex; gap: 30px; flex-wrap: wrap; }
+  .legend b { color: #aeb4c2; font-weight: 650; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
+</style>
+</head>
+<body>
+<div class="title"><h1>Miryoku</h1><p>QWERTY · vi variant · hold a thumb for a layer · the layer appears under the other hand</p></div>
+<div class="grid" id="grid"></div>
+<div class="legend">
+  <span><b>Miryoku (vi)</b> · hold a thumb: the layer appears under the other hand, plain modifiers under the holding hand</span>
+  <span><span class="sw" style="background:#33405a"></span>home row mods: Cmd Opt Ctrl Shift</span>
+  <span><span class="sw" style="background:#3d3550"></span>layer thumbs: tap / hold</span>
+  <span><span class="sw" style="background:#4a3a2a"></span>AltGr on X and .</span>
+  <span><span class="sw" style="background:#1f232c;border:1px solid #2d323d"></span>double tap: Boot, alphas, layer lock</span>
+  <span><span class="sw" style="background:repeating-linear-gradient(45deg,#888,#888 3px,#ccc 3px,#ccc 6px)"></span>key holding the layer</span>
+</div>
+<script>
+const DATA = /*DATA*/null;
+// Canvas w x h; the layers go in a centred band `band` px tall, the part an
+// ultrawide keeps when macOS fills the screen with this image. Anything
+// outside the band (the title) only shows on a 16:10 screen.
+const Q = new URLSearchParams(location.search);
+const CW = +(Q.get('w') || 3440), CH = +(Q.get('h') || 1440), BAND = +(Q.get('band') || CH);
+const bandTop = (CH - BAND) / 2, style = document.documentElement.style;
+style.setProperty('--w', CW + 'px'); style.setProperty('--h', CH + 'px');
+style.setProperty('--gt', (bandTop + 60) + 'px'); style.setProperty('--gh', (BAND - 60 - 70) + 'px');
+style.setProperty('--lt', (bandTop + BAND - 50) + 'px');
+style.setProperty('--tt', Math.max(100, bandTop / 2 - 40) + 'px');
+style.setProperty('--td', bandTop > 180 ? 'block' : 'none');
+const L = {
+  base:   ['Base',   '#c8ccd6', 'QWERTY with home row mods'],
+  nav:    ['Nav',    '#00e5e5', 'hold Space · arrows on H J K L, Home/End, clipboard'],
+  mouse:  ['Mouse',  '#ffd400', 'hold Tab · pointer on H J K L, wheel, clicks'],
+  media:  ['Media',  '#ff3df2', 'hold Esc · RGB, volume, tracks'],
+  num:    ['Num',    '#5b82ff', 'hold Backspace · number pad'],
+  sym:    ['Sym',    '#b366ff', 'hold Enter · symbols'],
+  fun:    ['Fun',    '#3ddc4a', 'hold Delete · F-keys'],
+  button: ['Button', '#ff8a1f', 'hold Z or / · clipboard, clicks'],
+};
+const HOLDER = { nav: [32], mouse: [33], media: [31], num: [36], sym: [35], fun: [37], button: [20, 29] };
+const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const grid = document.getElementById('grid');
+DATA.layers.forEach(layer => {
+  const [name, c, how] = L[layer.id];
+  const p = document.createElement('div');
+  p.className = 'panel' + (layer.id === 'base' ? ' base' : '');
+  p.style.setProperty('--c', c);
+  p.innerHTML = `<div class="head"><span class="name">${name}</span><span class="how">${esc(how)}</span></div><div class="board"></div>`;
+  grid.appendChild(p);
+});
+requestAnimationFrame(() => {
+  document.querySelectorAll('.panel').forEach((panel, n) => {
+    const layer = DATA.layers[n], id = layer.id;
+    const board = panel.querySelector('.board');
+    const W = panel.clientWidth - 48, H = panel.clientHeight - 40 - 60;
+    const maxX = 11.2, maxY = 4.45, U = Math.min(W / maxX, H / maxY), GAP = 6;
+    board.style.width = maxX * U + 'px'; board.style.height = maxY * U + 'px';
+    DATA.pos.forEach((p, i) => {
+      if (p.present === false) return;
+      const [tap, hold, cls] = layer.keys[i];
+      const el = document.createElement('div');
+      let k = 'key ' + cls;
+      if (id !== 'base' && cls !== 'off' && cls !== 'extra' && cls !== 'mod') k += ' lit';
+      if ((HOLDER[id] || []).includes(i)) k = 'key holding';
+      el.className = k;
+      let html = `<span class="tap">${esc((HOLDER[id] || []).includes(i) ? L[id][0] : tap)}</span>`;
+      if (hold && !(HOLDER[id] || []).includes(i)) html += `<span class="hold">${esc(hold)}</span>`;
+      el.innerHTML = html;
+      el.style.left = p.x * U + 'px'; el.style.top = p.y * U + 'px';
+      el.style.width = U - GAP + 'px'; el.style.height = U - GAP + 'px';
+      board.appendChild(el);
+    });
+  });
+});
+</script>
+</body>
+</html>
